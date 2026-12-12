@@ -215,6 +215,7 @@ tokens.
 - The E2E suite caught two UI bugs that unit tests missed: stale URL filters when two filters changed quickly, and an empty error alert rendering on every form.
 - Two tool choices are deliberate: explicit mappers instead of MapStruct (small polymorphic mappings and no generated code), and `fetch` stubs instead of MSW (tests isolate the API boundary; Playwright covers real integration).
 - Production follow-up: public product responses still include `downloadUrl`, per the current contract; it should be hidden until purchase.
+- Lambda follow-up: `@Scheduled` is fine in local/QA containers, but the idempotency cleanup must move to EventBridge Scheduler (dedicated Lambda or IAM-authenticated internal endpoint) when the AWS compute module is implemented.
 - Platform work (AWS/Terraform, Datadog/Mixpanel, go-live) is documented in `docs/` but not implemented in this block.
 
 ## Documentation
