@@ -50,8 +50,12 @@ public class JwtConfig {
     @Bean
     public RSAKey jwtRsaKey(JwtProperties properties) {
         try {
-            PrivateKey privateKey = readPrivateKey(Path.of(properties.privateKeyPath()));
-            PublicKey publicKey = readPublicKey(Path.of(properties.publicKeyPath()));
+            PrivateKey privateKey = hasText(properties.privateKeyPem())
+                    ? readPrivateKey(properties.privateKeyPem())
+                    : readPrivateKey(Path.of(properties.privateKeyPath()));
+            PublicKey publicKey = hasText(properties.publicKeyPem())
+                    ? readPublicKey(properties.publicKeyPem())
+                    : readPublicKey(Path.of(properties.publicKeyPath()));
             return new RSAKey.Builder((RSAPublicKey) publicKey)
                     .privateKey(privateKey)
                     .keyID(properties.keyId())
@@ -123,15 +127,25 @@ public class JwtConfig {
     }
 
     private static PrivateKey readPrivateKey(Path path) throws Exception {
-        String pem = Files.readString(path);
+        return readPrivateKey(Files.readString(path));
+    }
+
+    private static PrivateKey readPrivateKey(String pem) throws Exception {
         byte[] der = Base64.getDecoder().decode(pemBody(pem, "PRIVATE KEY"));
         return KeyFactory.getInstance("RSA").generatePrivate(new PKCS8EncodedKeySpec(der));
     }
 
     private static PublicKey readPublicKey(Path path) throws Exception {
-        String pem = Files.readString(path);
+        return readPublicKey(Files.readString(path));
+    }
+
+    private static PublicKey readPublicKey(String pem) throws Exception {
         byte[] der = Base64.getDecoder().decode(pemBody(pem, "PUBLIC KEY"));
         return KeyFactory.getInstance("RSA").generatePublic(new X509EncodedKeySpec(der));
+    }
+
+    private static boolean hasText(String value) {
+        return value != null && !value.isBlank();
     }
 
     private static RSAKey readPublicRsaKey(String keyId, Path path) throws Exception {

@@ -44,6 +44,8 @@ class JwtServiceTest {
                 "test-kid",
                 "unused",
                 "unused",
+                "",
+                "",
                 java.util.List.of(),
                 Duration.ofMinutes(15),
                 Duration.ofDays(7));

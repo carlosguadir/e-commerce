@@ -12,6 +12,8 @@ public record JwtProperties(
         String keyId,
         String privateKeyPath,
         String publicKeyPath,
+        String privateKeyPem,
+        String publicKeyPem,
         List<String> previousPublicKeys,
         Duration accessTokenTtl,
         Duration refreshTokenTtl) {

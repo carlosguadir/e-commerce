@@ -53,6 +53,9 @@ app:
       key-id: ${JWT_KEY_ID:dev-1}
       private-key-path: ${JWT_PRIVATE_KEY_PATH:../secrets/dev/jwt-private.pem}
       public-key-path: ${JWT_PUBLIC_KEY_PATH:../secrets/dev/jwt-public.pem}
+      # PEM contents take precedence over the file paths (Lambda deployment).
+      private-key-pem: ${JWT_PRIVATE_KEY_PEM:}
+      public-key-pem: ${JWT_PUBLIC_KEY_PEM:}
       # Comma-separated kid=path entries for verification during key rotation.
       previous-public-keys: ${JWT_PREVIOUS_PUBLIC_KEYS:}
       access-token-ttl: 15m

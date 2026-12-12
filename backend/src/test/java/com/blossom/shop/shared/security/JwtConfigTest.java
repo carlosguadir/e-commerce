@@ -82,6 +82,27 @@ class JwtConfigTest {
     }
 
     @Test
+    void loadsKeysFromInlinePemInsteadOfFiles() throws Exception {
+        JwtProperties properties = new JwtProperties(
+                ISSUER,
+                AUDIENCE,
+                "primary",
+                "missing-private.pem",
+                "missing-public.pem",
+                Files.readString(primaryPrivate),
+                Files.readString(primaryPublic),
+                List.of(),
+                Duration.ofMinutes(15),
+                Duration.ofDays(7));
+
+        RSAKey key = config.jwtRsaKey(properties);
+
+        assertThat(key.getKeyID()).isEqualTo("primary");
+        assertThat(key.isPrivate()).isTrue();
+        assertThat(config.jwkSet(key, properties).getKeys()).hasSize(1);
+    }
+
+    @Test
     void rejectsTokensSignedWithAnUnknownKey() throws Exception {
         JwtProperties properties = properties(List.of());
         RSAKey primaryKey = config.jwtRsaKey(properties);
@@ -121,6 +142,8 @@ class JwtConfigTest {
                 "primary",
                 directory.resolve("missing-private.pem").toString(),
                 primaryPublic.toString(),
+                "",
+                "",
                 List.of(),
                 Duration.ofMinutes(15),
                 Duration.ofDays(7));
@@ -137,6 +160,8 @@ class JwtConfigTest {
                 "primary",
                 primaryPrivate.toString(),
                 primaryPublic.toString(),
+                "",
+                "",
                 previousKeys,
                 Duration.ofMinutes(15),
                 Duration.ofDays(7));
