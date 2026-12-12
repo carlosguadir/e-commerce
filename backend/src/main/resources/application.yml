@@ -36,3 +36,18 @@ management:
 
 app:
   currency: ${APP_CURRENCY:USD}
+  security:
+    jwt:
+      issuer: ${JWT_ISSUER:blossom-api}
+      audience: ${JWT_AUDIENCE:blossom-web}
+      key-id: ${JWT_KEY_ID:dev-1}
+      private-key-path: ${JWT_PRIVATE_KEY_PATH:../secrets/dev/jwt-private.pem}
+      public-key-path: ${JWT_PUBLIC_KEY_PATH:../secrets/dev/jwt-public.pem}
+      access-token-ttl: 15m
+      refresh-token-ttl: 7d
+    refresh-cookie:
+      secure: ${REFRESH_COOKIE_SECURE:false}
+    cors:
+      allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173}
+    privacy:
+      require-consent: ${REQUIRE_PRIVACY_CONSENT:false}
