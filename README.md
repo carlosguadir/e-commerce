@@ -83,8 +83,8 @@ TESTCONTAINERS_RYUK_DISABLED=true \
 - Product catalog with physical/digital inheritance, 15 local seed products, name/category/price filters, sorting, pagination, categories and admin CRUD
 - Orders API with `Idempotency-Key` replay/conflict semantics, atomic stock reservation, server-side totals, order history and cancellation with stock release
 - Swagger UI with Bearer authentication for local/QA
-- Frontend: login/register, product catalog, cart, idempotent checkout, order history and cancellation, silent session restore, and correlation references on API errors
-- Hardening: one-line JSON access logs with `correlationId`/`userId`, CSP and security headers, ArchUnit module boundaries, JaCoCo line-coverage gate at 80%, and JWT key rotation through the JWKS endpoint
+- Frontend: login/register, change password, product catalog, cart, idempotent checkout, order history and cancellation, silent session restore, and correlation references on API errors
+- Hardening: one-line JSON access logs with `correlationId`/`userId`, CSP and security headers, forced password change, ArchUnit module boundaries, JaCoCo line-coverage gate at 80%, and JWT key rotation through the JWKS endpoint
 
 ## Observability and key rotation
 
