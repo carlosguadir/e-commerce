@@ -8,15 +8,19 @@ import authReducer, {
   initialAuthState,
   type AuthState,
 } from '../features/auth/authSlice';
+import { productsApi } from '../features/products/productsApi';
 
 export function createTestStore(auth?: Partial<AuthState>) {
   return configureStore({
     reducer: {
       auth: authReducer,
       [authApi.reducerPath]: authApi.reducer,
+      [productsApi.reducerPath]: productsApi.reducer,
     },
     middleware: (getDefaultMiddleware) =>
-      getDefaultMiddleware().concat(authApi.middleware),
+      getDefaultMiddleware()
+        .concat(authApi.middleware)
+        .concat(productsApi.middleware),
     preloadedState: {
       auth: { ...initialAuthState, ...auth },
     },
