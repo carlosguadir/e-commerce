@@ -37,6 +37,7 @@ public class JwtService {
                 .expiresAt(now.plus(properties.accessTokenTtl()))
                 .id(UUID.randomUUID().toString())
                 .claim("role", user.getRole().name())
+                .claim("mustChangePassword", user.isMustChangePassword())
                 .build();
         JwsHeader header = JwsHeader.with(SignatureAlgorithm.RS256)
                 .keyId(properties.keyId())

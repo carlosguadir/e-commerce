@@ -11,6 +11,7 @@ public enum ErrorCode {
     INVALID_REFRESH_TOKEN(HttpStatus.UNAUTHORIZED, "Invalid refresh token"),
     REFRESH_TOKEN_REUSED(HttpStatus.UNAUTHORIZED, "Refresh token reused"),
     FORBIDDEN(HttpStatus.FORBIDDEN, "Forbidden"),
+    PASSWORD_CHANGE_REQUIRED(HttpStatus.FORBIDDEN, "Password change required"),
     USER_NOT_FOUND(HttpStatus.NOT_FOUND, "User not found"),
     PRODUCT_NOT_FOUND(HttpStatus.NOT_FOUND, "Product not found"),
     ORDER_NOT_FOUND(HttpStatus.NOT_FOUND, "Order not found"),
