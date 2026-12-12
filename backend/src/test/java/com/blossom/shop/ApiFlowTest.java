@@ -201,6 +201,99 @@ class ApiFlowTest {
     }
 
     @Test
+    void storesAndRevokesPrivacyConsent() throws Exception {
+        MvcResult registered = register("privacy@example.com");
+        String token = read(registered, "$.accessToken");
+
+        mvc.perform(get("/api/auth/me")
+                        .header(HttpHeaders.AUTHORIZATION, bearer(token)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.privacyConsent").value(true));
+
+        mvc.perform(put("/api/auth/privacy-consent")
+                        .header(HttpHeaders.AUTHORIZATION, bearer(token))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json(Map.of("accepted", false))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.privacyConsent").value(false));
+
+        mvc.perform(get("/api/auth/me")
+                        .header(HttpHeaders.AUTHORIZATION, bearer(token)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.privacyConsent").value(false));
+
+        mvc.perform(put("/api/auth/privacy-consent")
+                        .header(HttpHeaders.AUTHORIZATION, bearer(token))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json(Map.of("accepted", true))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.privacyConsent").value(true));
+    }
+
+    @Test
+    void rejectsMalformedAndExpiredAccessTokens() throws Exception {
+        mvc.perform(get("/api/auth/me")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer not-a-jwt"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("INVALID_TOKEN"))
+                .andExpect(jsonPath("$.correlationId").isNotEmpty());
+
+        mvc.perform(get("/api/auth/me")
+                        .header(HttpHeaders.AUTHORIZATION,
+                                bearer(TestJwtKeys.expiredAccessToken())))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("INVALID_TOKEN"));
+    }
+
+    @Test
+    void ignoresClientControlledAuthorizationAndMoneyFields() throws Exception {
+        Map<String, Object> registration = new LinkedHashMap<>(Map.of(
+                "name", "Mass Assignment",
+                "email", "mass@example.com",
+                "password", PASSWORD,
+                "acceptedPrivacyPolicy", true));
+        registration.put("role", "ADMIN");
+        registration.put("mustChangePassword", true);
+        registration.put("privacyConsent", true);
+
+        mvc.perform(post("/api/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json(registration)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.user.role").value("USER"))
+                .andExpect(jsonPath("$.user.mustChangePassword").value(false));
+
+        createAdmin("admin@example.com");
+        String admin = login("admin@example.com", PASSWORD);
+        long productId = createPhysicalProduct(admin, "Trail Shoes", "sports", "10.00", 5);
+        String token = login("mass@example.com", PASSWORD);
+
+        Map<String, Object> item = new LinkedHashMap<>(Map.of(
+                "productId", productId,
+                "quantity", 1));
+        item.put("unitPrice", "0.01");
+        item.put("productName", "Hacked name");
+
+        Map<String, Object> order = new LinkedHashMap<>(Map.of(
+                "items", java.util.List.of(item)));
+        order.put("total", "0.01");
+        order.put("status", "PAID");
+        order.put("currency", "EUR");
+
+        mvc.perform(post("/api/orders")
+                        .header(HttpHeaders.AUTHORIZATION, bearer(token))
+                        .header("Idempotency-Key", UUID.randomUUID().toString())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json(order)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.status").value("CREATED"))
+                .andExpect(jsonPath("$.currency").value("USD"))
+                .andExpect(jsonPath("$.total").value(10.00))
+                .andExpect(jsonPath("$.items[0].productName").value("Trail Shoes"))
+                .andExpect(jsonPath("$.items[0].unitPrice").value(10.00));
+    }
+
+    @Test
     void refreshRequiresTheConfiguredOrigin() throws Exception {
         MvcResult registered = register("origin@example.com");
         Cookie cookie = registered.getResponse().getCookie("refresh_token");
@@ -431,6 +524,11 @@ class ApiFlowTest {
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("INSUFFICIENT_STOCK"))
                 .andExpect(jsonPath("$.conflicts[0].available").value(3));
+
+        mvc.perform(post("/api/orders/{id}/cancel", orderId)
+                        .header(HttpHeaders.AUTHORIZATION, bearer(other)))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("ORDER_NOT_FOUND"));
 
         mvc.perform(post("/api/orders/{id}/cancel", orderId)
                         .header(HttpHeaders.AUTHORIZATION, bearer(user)))
