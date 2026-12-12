@@ -139,7 +139,7 @@ export default function CartPage() {
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                background: 'linear-gradient(135deg, #e8f5e9 0%, #c8e6c9 100%)',
+                background: 'linear-gradient(135deg, #EFF6FF 0%, #DBEAFE 100%)',
                 borderRadius: 1,
               }}
             >
@@ -151,7 +151,7 @@ export default function CartPage() {
                   sx={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: 1 }}
                 />
               ) : (
-                <Typography variant="h5" color="success.dark">
+                <Typography variant="h5" color="primary.dark">
                   {item.name.charAt(0)}
                 </Typography>
               )}

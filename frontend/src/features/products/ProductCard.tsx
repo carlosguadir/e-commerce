@@ -34,10 +34,10 @@ export default function ProductCard({ product }: { product: Product }) {
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              background: 'linear-gradient(135deg, #e8f5e9 0%, #c8e6c9 100%)',
+              background: 'linear-gradient(135deg, #EFF6FF 0%, #DBEAFE 100%)',
             }}
           >
-            <Typography variant="h3" color="success.dark">
+            <Typography variant="h3" color="primary.dark">
               {product.name.charAt(0)}
             </Typography>
           </Box>

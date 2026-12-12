@@ -53,7 +53,7 @@ export default function ProductPage() {
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              background: 'linear-gradient(135deg, #e8f5e9 0%, #c8e6c9 100%)',
+              background: 'linear-gradient(135deg, #EFF6FF 0%, #DBEAFE 100%)',
               borderRadius: 1,
               overflow: 'hidden',
             }}
@@ -66,7 +66,7 @@ export default function ProductPage() {
                 sx={{ width: '100%', height: '100%', objectFit: 'cover' }}
               />
             ) : (
-              <Typography variant="h2" color="success.dark">
+              <Typography variant="h2" color="primary.dark">
                 {product.name.charAt(0)}
               </Typography>
             )}
