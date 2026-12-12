@@ -7,18 +7,22 @@ import App from './App';
 import SessionBootstrap from './app/SessionBootstrap';
 import { store } from './app/store';
 import ErrorBoundary from './shared/components/ErrorBoundary';
+import { ThemeProvider } from '@mui/material';
+import theme from './theme/theme';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <CssBaseline />
-    <Provider store={store}>
-      <BrowserRouter>
-        <ErrorBoundary>
-          <SessionBootstrap>
-            <App />
-          </SessionBootstrap>
-        </ErrorBoundary>
-      </BrowserRouter>
-    </Provider>
+    <ThemeProvider theme={theme}>
+      <CssBaseline />
+      <Provider store={store}>
+        <BrowserRouter>
+          <ErrorBoundary>
+            <SessionBootstrap>
+              <App />
+            </SessionBootstrap>
+          </ErrorBoundary>
+        </BrowserRouter>
+      </Provider>
+    </ThemeProvider>
   </StrictMode>,
 );
