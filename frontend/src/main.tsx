@@ -6,15 +6,18 @@ import { BrowserRouter } from 'react-router-dom';
 import App from './App';
 import SessionBootstrap from './app/SessionBootstrap';
 import { store } from './app/store';
+import ErrorBoundary from './shared/components/ErrorBoundary';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <CssBaseline />
     <Provider store={store}>
       <BrowserRouter>
-        <SessionBootstrap>
-          <App />
-        </SessionBootstrap>
+        <ErrorBoundary>
+          <SessionBootstrap>
+            <App />
+          </SessionBootstrap>
+        </ErrorBoundary>
       </BrowserRouter>
     </Provider>
   </StrictMode>,
