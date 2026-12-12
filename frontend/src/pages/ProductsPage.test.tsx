@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { renderWithProviders } from '../test/renderWithProviders';
 import ProductsPage from './ProductsPage';
@@ -88,6 +88,37 @@ describe('ProductsPage', () => {
       .find((url) => url.includes('/api/products?'));
     expect(productCall).toContain('category=books');
     expect(productCall).toContain('sort=-price');
+  });
+
+  it('keeps existing filters when another filter changes immediately', async () => {
+    const fetchMock = stubCatalogFetch();
+    renderWithProviders(<ProductsPage />, {
+      route: '/products?category=books',
+      auth: { status: 'unauthenticated' },
+    });
+
+    await screen.findByText('Wireless Headphones');
+
+    fireEvent.change(screen.getByLabelText('Min price'), {
+      target: { value: '40' },
+    });
+    fireEvent.change(screen.getByLabelText('Max price'), {
+      target: { value: '60' },
+    });
+
+    await waitFor(() => {
+      const urls = fetchMock.mock.calls.map(([input]) =>
+        typeof input === 'string'
+          ? input
+          : input instanceof URL
+            ? input.toString()
+            : input.url,
+      );
+      const latest = urls.filter((url) => url.includes('/api/products?')).at(-1);
+      expect(latest).toContain('category=books');
+      expect(latest).toContain('minPrice=40');
+      expect(latest).toContain('maxPrice=60');
+    });
   });
 
   it('shows an empty state', async () => {
