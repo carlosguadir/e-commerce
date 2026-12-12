@@ -121,6 +121,31 @@ describe('ProductsPage', () => {
     });
   });
 
+  it('does not restore a pending search after clearing filters', async () => {
+    const fetchMock = stubCatalogFetch();
+    renderWithProviders(<ProductsPage />, {
+      route: '/products',
+      auth: { status: 'unauthenticated' },
+    });
+
+    await screen.findByText('Wireless Headphones');
+    fireEvent.change(screen.getByLabelText('Search products'), {
+      target: { value: 'Keyboard' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Clear', exact: true }));
+
+    await new Promise((resolve) => setTimeout(resolve, 450));
+
+    const urls = fetchMock.mock.calls.map(([input]) =>
+      typeof input === 'string'
+        ? input
+        : input instanceof URL
+          ? input.toString()
+          : input.url,
+    );
+    expect(urls.some((url) => url.includes('name=Keyboard'))).toBe(false);
+  });
+
   it('shows an empty state', async () => {
     stubCatalogFetch([], 0);
     renderWithProviders(<ProductsPage />, {
