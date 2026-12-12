@@ -1,7 +1,8 @@
 # Arquitectura de plataforma y decisiones
 
-> Documento de soporte del plan de ejecución (`../plan.md`, v5.2).
+> Documento de soporte del plan de ejecución (`../plan.md`, v5.3).
 > Fuente para AWS serverless, escalabilidad y ADRs. El contrato funcional del challenge no se repite aquí.
+> Implementación Block B: `infra/` contiene el andamiaje Terraform validado; no se ha aplicado ni creado ningún recurso AWS.
 
 ## 1. ADRs
 
@@ -13,7 +14,7 @@ Contexto: tráfico bajo y variable, equipo reducido, bajo costo.
 | Costo con poco tráfico | Muy bajo | Medio | Alto |
 | Cold starts | Sí, mitigables | No | No |
 | Operación | Baja | Media-baja | Alta |
-| Encaje Spring/JPA | Aceptable (SnapStart + control de conexiones) | Natural | Natural |
+| Encaje Spring/JPA | Aceptable (contenedor + control de conexiones; SnapStart futuro) | Natural | Natural |
 
 Consecuencias: el costo fijo queda dominado por RDS; hay que gestionar conexiones y cold starts. Costos a validar con la calculadora de AWS. Revisión al cumplirse un disparador de §3.3.
 
@@ -55,7 +56,7 @@ flowchart TB
   CF -->|"/api/*"| APIGW["API Gateway HTTP API"]
 
   subgraph VPC["VPC - subnets privadas"]
-    APIGW --> LAMBDA["Lambda Java 21<br/>Spring Boot + Web Adapter<br/>SnapStart"]
+    APIGW --> LAMBDA["Lambda Java 21<br/>Spring Boot + Web Adapter<br/>imagen ECR"]
     LAMBDA --> RDS[("RDS PostgreSQL<br/>QA: single-AZ<br/>Prod: Multi-AZ + RDS Proxy")]
     MIG["Lambda migradora<br/>Flyway"] --> RDS
   end
@@ -73,14 +74,14 @@ flowchart TB
 
 - **Frontend:** S3 privado + CloudFront (OAC). `/api/*` va a API Gateway como segundo origen: mismo dominio, sin CORS en Prod y cookies first-party.
 - **Cómputo:** una Lambda con Spring Boot completo usando **Lambda Web Adapter**; el código sigue siendo una app web normal.
-- **Empaquetado:** zip sobre runtime gestionado de Java 21 con SnapStart (validar en la documentación vigente la compatibilidad con la variante elegida). El pipeline **siempre** construye además la imagen OCI con Podman.
+- **Empaquetado (implementado):** imagen OCI en ECR sobre Java 21 + **Lambda Web Adapter**, construida con Podman; simplifica el runtime y evita el zip con capas. El zip gestionado + SnapStart queda como optimización futura a validar.
 - **API Gateway:** HTTP API; el JWT se valida **en la aplicación** (no en un authorizer) para no atar la seguridad a la plataforma.
 - **WAF (CloudFront):** reglas gestionadas + rate limit por IP.
 - **Base de datos:** RDS PostgreSQL en subnets aisladas, cifrada con KMS, backups automáticos. QA `t4g.micro` single-AZ sin Proxy; Prod Multi-AZ + RDS Proxy.
 - **Conexiones:** HikariCP con 1–2 conexiones por instancia y *reserved concurrency* calculada contra `max_connections`.
 - **Secretos y red:** Lambda en VPC; Secrets Manager por VPC endpoint (costo fijo por AZ) o carga en cold start con caché (se compara en el ADR-001).
-- **Migraciones:** Lambda migradora invocada por el pipeline antes de publicar; cambios *expand/contract*.
-- **Jobs programados (pendiente):** `@Scheduled` solo se usa en local/QA con contenedores permanentes. En Lambda, la limpieza de `idempotency_keys` debe ejecutarse desde **EventBridge Scheduler** hacia una Lambda de limpieza dedicada (o un endpoint interno autenticado con IAM), nunca confiando en el scheduler del runtime. Requiere extraer `IdempotencyCleanupService`, desactivar `@EnableScheduling` en el perfil `lambda`, y añadir regla Terraform, IAM de mínimo privilegio, alarma y DLQ.
+- **Migraciones:** objetivo: Lambda migradora invocada por el pipeline antes de publicar; cambios *expand/contract*. La implementación inicial de `infra/` deja que Flyway corra al arrancar la Lambda; el migrador separado sigue pendiente.
+- **Jobs programados (pendiente):** `@Scheduled` solo se usa en local/QA con contenedores permanentes. En Lambda, la limpieza de `idempotency_keys` debe ejecutarse desde **EventBridge Scheduler** hacia una Lambda de limpieza dedicada (o un endpoint interno autenticado con IAM), nunca confiando en el scheduler del runtime. Requiere extraer `IdempotencyCleanupService`, dejar el scheduler in-process desactivado en Lambda (`APP_SCHEDULING_ENABLED=false` ya configurado en Terraform) y añadir regla EventBridge, IAM de mínimo privilegio, alarma y DLQ.
 - **Observabilidad:** logs JSON con `correlationId` (ver `operations.md`), trazas en CloudWatch (X-Ray/ADOT), **monitoreo en Datadog** (métricas, SLOs, monitores) y **analítica de producto en Mixpanel**; alarmas (5xx, throttles, p95, conexiones, CPU RDS, fallos de migración).
 - **IaC:** Terraform con módulos `network`, `database`, `compute`, `edge`, `iam-oidc`, `observability`; estado remoto en S3 cifrado y versionado con bloqueo (S3 nativo o DynamoDB), creado por `infra/bootstrap` (bucket y tabla con `prevent_destroy`, fuera del ciclo de vida normal).
 - **Entornos:** QA y Prod aislados en cuentas separadas, con nombres y etiquetas por entorno.
@@ -107,9 +108,10 @@ flowchart TB
 - [ ] Todo el tráfico externo pasa por CloudFront + WAF.
 - [ ] Infra reproducible con Terraform (`plan` limpio tras `apply`) y estado remoto creado por `infra/bootstrap` con `prevent_destroy`.
 - [ ] Sin secretos en repo, artefactos ni variables de pipeline en texto plano.
-- [ ] Spikes de SnapStart/Hikari, RDS Proxy y `pg_trgm` documentados con resultados medidos.
+- [ ] Spikes de SnapStart/Hikari, RDS Proxy y `pg_trgm` documentados con resultados medidos (SnapStart aplica solo si se migra del contenedor al zip).
 - [ ] Prueba de carga básica en QA (cold starts, conexiones, throttling).
 - [ ] Limpieza de idempotencia programada con EventBridge Scheduler (no `@Scheduled` en Lambda), con alarma y DLQ.
+- [ ] Migrador Lambda separado (Flyway fuera del arranque de la API) y secretos JWT/DB cargados en runtime desde Secrets Manager.
 - [ ] Estimación de costos QA/Prod aprobada.
 
 ## 3. Escalabilidad y migración a EKS
@@ -133,7 +135,7 @@ flowchart TB
 
 ### 3.2 Escalera de escalado
 
-1. **Nivel 0 – Lambda + SnapStart** (inicial).
+1. **Nivel 0 – Lambda contenedor + RDS Proxy** (inicial).
 2. **Nivel 1 – Afinar sin migrar:** provisioned concurrency en horas pico, RDS Proxy en todos los entornos, réplica de lectura, caché (CloudFront para GET públicos del catálogo, ElastiCache), índices y paginación.
 3. **Nivel 2 – ECS Fargate:** misma imagen, sin Kubernetes; ALB como nuevo origen. Es el salto más simple con tráfico sostenido.
 4. **Nivel 3 – EKS:** solo con los disparadores de 3.3.

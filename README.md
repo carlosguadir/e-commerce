@@ -77,6 +77,7 @@ All errors are RFC 7807 `ProblemDetail` documents with `code`, `correlationId` a
 | `JWT_ISSUER`, `JWT_AUDIENCE` | `blossom-api`, `blossom-web` | Token validation |
 | `JWT_KEY_ID` | `dev-1` | Key id used for signing |
 | `JWT_PRIVATE_KEY_PATH`, `JWT_PUBLIC_KEY_PATH` | Compose secrets | PEM key pair |
+| `JWT_PRIVATE_KEY_PEM`, `JWT_PUBLIC_KEY_PEM` | empty | Inline PEM alternative for Lambda deployments |
 | `JWT_PREVIOUS_PUBLIC_KEYS` | empty | Comma-separated `kid=path` keys accepted during rotation |
 | `REFRESH_COOKIE_SECURE` | `false` locally | Must be `true` behind HTTPS |
 | `CORS_ALLOWED_ORIGINS` | `http://localhost:5173` | Allowed browser origins |
@@ -109,7 +110,7 @@ Backend (unit, repository, web integration, concurrency, architecture and covera
 cd backend && ./mvnw verify
 ```
 
-`verify` runs 68 tests, ArchUnit rules and a JaCoCo line-coverage gate of 80%; the current suite is around 93%. The HTML report is in `backend/target/site/jacoco/index.html`.
+`verify` runs 69 tests, ArchUnit rules and a JaCoCo line-coverage gate of 80%; the current suite is around 93%. The HTML report is in `backend/target/site/jacoco/index.html`.
 
 Testcontainers uses Podman's rootless socket:
 
@@ -145,7 +146,7 @@ npm run report           # HTML report
 
 Set `E2E_BASE_URL` to point at another environment. The scenarios cover registration/login/logout, catalog filters, product → cart → remove, checkout → history → cancellation, protected routes and validation errors, USER-vs-ADMIN authorization via the API, idempotent double submission, privacy-consent revocation, and correlation-id propagation from the SPA.
 
-CI runs three jobs: backend `verify`, frontend lint/typecheck/tests-with-coverage/build/audit, and E2E against a Podman Compose stack; the frontend coverage report, Playwright traces/videos and the stack log are uploaded as artifacts.
+CI runs four jobs: backend `verify`, frontend lint/typecheck/tests-with-coverage/build/audit, Terraform `fmt`/`validate`, and E2E against a Podman Compose stack; the frontend coverage report, Playwright traces/videos and the stack log are uploaded as artifacts.
 
 ## Demo
 
@@ -216,7 +217,7 @@ tokens.
 - Two tool choices are deliberate: explicit mappers instead of MapStruct (small polymorphic mappings and no generated code), and `fetch` stubs instead of MSW (tests isolate the API boundary; Playwright covers real integration).
 - Production follow-up: public product responses still include `downloadUrl`, per the current contract; it should be hidden until purchase.
 - Lambda follow-up: `@Scheduled` is fine in local/QA containers, but the idempotency cleanup must move to EventBridge Scheduler (dedicated Lambda or IAM-authenticated internal endpoint) when the AWS compute module is implemented.
-- Platform work (AWS/Terraform, Datadog/Mixpanel, go-live) is documented in `docs/` but not implemented in this block.
+- Block B scaffolding lives in `infra/` (validated Terraform, no AWS resources created or applied); Datadog/Mixpanel and the rest of Block C remain pending.
 
 ## Documentation
 
@@ -224,6 +225,7 @@ tokens.
 - [`docs/architecture.md`](docs/architecture.md) — ADRs and AWS reference architecture
 - [`docs/operations.md`](docs/operations.md) — correlation, logging, monitoring and support runbook
 - [`docs/go-live.md`](docs/go-live.md) — pipelines, DR, privacy and Go/No-Go checklist
+- [`infra/README.md`](infra/README.md) — AWS Terraform bootstrap, environments, deploy workflow and known gaps
 - [`plan.md`](plan.md) — Block A execution plan
 
 ## Repository layout
@@ -232,7 +234,7 @@ tokens.
 - `frontend/` — React + Vite SPA
 - `e2e/` — Playwright scenarios, page objects and demo recorder
 - `docs/` — architecture, operations, go-live, theory and demo artifacts
-- `infra/` — Terraform for the optional AWS platform (later increments)
+- `infra/` — validated Terraform for the optional AWS platform (Block B, not applied)
 - `compose.yaml` — local Podman Compose stack
 
 Docker is not required. Route-level code splitting is enabled with

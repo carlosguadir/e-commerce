@@ -9,7 +9,7 @@ Autenticación a AWS con **GitHub Actions OIDC** (sin access keys), con roles de
 
 | Pipeline | Disparador | Etapas |
 |---|---|---|
-| Build & Package | merge a `main` | zip Lambda + imagen OCI (Podman) → Trivy → S3/ECR (tag = SHA) |
+| Build & Package | merge a `main` | imagen OCI Lambda (Podman) → Trivy → ECR (tag = SHA) |
 | Deploy QA | automático | Lambda migradora → versión Lambda → alias `qa` → smoke → Playwright → ZAP baseline |
 | Deploy Prod | tag `vX.Y.Z` + **aprobación manual** | migradora → promover la misma versión → **canary CodeDeploy** (10 % → 100 %) → smoke de solo lectura → rollback automático por alarmas |
 | Frontend | QA auto / Prod con aprobación | build con config del entorno → `s3 sync` → invalidar `/index.html` |

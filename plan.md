@@ -1,10 +1,11 @@
 # Plan de ejecución – Challenge Full Stack Java + React (Blossom)
 
-> Versión 5.2 · Bloque A (challenge) · 2026-12-12.
+> Versión 5.3 · Bloque A (challenge) · 2026-12-12.
+> Cambios v5.3: andamiaje Terraform del Bloque B (`infra/`) validado, sin aplicar ni crear recursos AWS.
 > Cambios v5.2: consentimiento de privacidad revocable, `mustChangePassword` en el JWT, cierre de huecos de calidad (ESLint, ErrorBoundary, cobertura frontend) y mappers/stubs documentados como decisión final.
 > Cambios v5.1: Podman en lugar de Docker; implementación por incrementos con commits agrupados por tipo de cambio.
 > Plataforma AWS, operación y go-live: `docs/architecture.md`, `docs/operations.md`, `docs/go-live.md`.
-> Estado: listo para implementar. No se crean recursos AWS hasta cerrar §13.
+> Estado: Bloque A completo. El andamiaje del Bloque B vive en `infra/` y está validado localmente; no se han creado recursos AWS ni se aplicará Terraform hasta cerrar §13.
 
 ## Índice
 0. Alcance y prioridades
@@ -31,7 +32,7 @@ El enunciado evalúa Backend 40 %, Frontend 40 %, Documentación y teoría 20 %,
 | Bloque | Contenido | ¿Requisito del challenge? |
 |---|---|---|
 | **A. Entregable** | Backend, frontend, tests ≥80 %, README, teoría, demo, Podman Compose, Swagger, Playwright | Sí — este documento |
-| **B. Plataforma** | Diseño AWS, Terraform, pipelines QA/Prod | No; extra (`docs/architecture.md`, `docs/go-live.md`) |
+| **B. Plataforma** | Diseño AWS, Terraform (`infra/`), pipelines QA/Prod | No; extra (`docs/architecture.md`, `docs/go-live.md`) |
 | **C. Hardening** | Operación, privacidad, DR, go-live | No; `docs/go-live.md` |
 
 **Prioridades (MoSCoW)**
