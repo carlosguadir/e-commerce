@@ -54,6 +54,7 @@ All errors are RFC 7807 `ProblemDetail` documents with `code`, `correlationId` a
 | POST | `/api/auth/logout` | cookie | Revokes the current refresh token family |
 | GET | `/api/auth/me` | Bearer | Current user; allowed during forced password change |
 | POST | `/api/auth/change-password` | Bearer | Revokes all refresh tokens |
+| PUT | `/api/auth/privacy-consent` | Bearer | Records or withdraws privacy consent |
 | GET | `/api/products` | public | `name`, `category`, `minPrice`, `maxPrice`, `page`, `size`, `sort`; `includeInactive` is ADMIN-only |
 | GET | `/api/products/{id}` | public | Active products unless the caller is ADMIN |
 | GET | `/api/products/categories` | public | Active categories |
@@ -108,7 +109,7 @@ Backend (unit, repository, web integration, concurrency, architecture and covera
 cd backend && ./mvnw verify
 ```
 
-`verify` runs 65 tests, ArchUnit rules and a JaCoCo line-coverage gate of 80%; the current suite is around 93%. The HTML report is in `backend/target/site/jacoco/index.html`.
+`verify` runs 68 tests, ArchUnit rules and a JaCoCo line-coverage gate of 80%; the current suite is around 93%. The HTML report is in `backend/target/site/jacoco/index.html`.
 
 Testcontainers uses Podman's rootless socket:
 
@@ -124,7 +125,11 @@ Frontend:
 
 ```bash
 cd frontend
-npm run typecheck && npm test && npm run build && npm audit --audit-level=high
+npm run lint
+npm run typecheck
+npm run test:coverage   # HTML report in frontend/coverage/index.html
+npm run build
+npm audit --audit-level=high
 ```
 
 End-to-end (Playwright, Chrome stable, stack running):
@@ -133,14 +138,14 @@ End-to-end (Playwright, Chrome stable, stack running):
 cd e2e
 npm ci
 npx playwright install ffmpeg
-npm test                 # 7 scenarios, parallel
+npm test                 # 9 scenarios, parallel
 npm run test:headed      # watch the browser
 npm run report           # HTML report
 ```
 
-Set `E2E_BASE_URL` to point at another environment. The scenarios cover registration/login/logout, catalog filters, product → cart → remove, checkout → history → cancellation, protected routes and validation errors, USER-vs-ADMIN authorization via the API, and idempotent double submission.
+Set `E2E_BASE_URL` to point at another environment. The scenarios cover registration/login/logout, catalog filters, product → cart → remove, checkout → history → cancellation, protected routes and validation errors, USER-vs-ADMIN authorization via the API, idempotent double submission, privacy-consent revocation, and correlation-id propagation from the SPA.
 
-CI runs three jobs: backend `verify`, frontend checks, and E2E against a Podman Compose stack; Playwright traces, videos and the stack log are uploaded as artifacts.
+CI runs three jobs: backend `verify`, frontend lint/typecheck/tests-with-coverage/build/audit, and E2E against a Podman Compose stack; the frontend coverage report, Playwright traces/videos and the stack log are uploaded as artifacts.
 
 ## Demo
 
@@ -165,8 +170,8 @@ npm run demo:collect
 - Product catalog with physical/digital inheritance, 15 local seed products, name/category/price filters, sorting, pagination, categories and admin CRUD
 - Orders API with `Idempotency-Key` replay/conflict semantics, atomic stock reservation, server-side totals, order history and cancellation with stock release
 - Swagger UI with Bearer authentication for local/QA
-- Frontend: login/register, change password, product catalog, cart, idempotent checkout, order history and cancellation, silent session restore, and correlation references on API errors
-- Hardening: one-line JSON access logs with `correlationId`/`userId`, CSP and security headers, forced password change, ArchUnit module boundaries, JaCoCo line-coverage gate at 80%, and JWT key rotation through the JWKS endpoint
+- Frontend: login/register, change password, account and privacy-consent settings, product catalog, cart, idempotent checkout, order history and cancellation, silent session restore, global error boundary, and correlation references on API errors
+- Hardening: one-line JSON access logs with `correlationId`/`userId`, CSP and security headers, forced password change, revocable privacy consent, ESLint (including `react/no-danger`), ArchUnit module boundaries, JaCoCo line-coverage gate at 80%, and JWT key rotation through the JWKS endpoint
 
 ## Observability and key rotation
 
@@ -196,6 +201,7 @@ tokens.
 - **Stock safety.** Decrements happen in the order transaction with `@Version`; one optimistic retry is allowed, and exhausted conflicts return 409 with per-product details. Cancellation restores stock exactly once.
 - **Server-side money.** Prices and names are snapshotted into `OrderItem`; totals are recalculated with `BigDecimal` scale 2. Client prices are informative only.
 - **Error and correlation contract.** `ProblemDetail` plus `X-Correlation-Id`; the frontend sends the header on every call and shows a copyable reference on failures.
+- **Privacy consent.** Consent is stored as a timestamp, returned with the user, and can be accepted or withdrawn from the account page through `PUT /api/auth/privacy-consent`.
 - **Frontend state split.** RTK Query owns server data; Redux slices own auth and cart. Access tokens live in memory only, the cart is persisted per user, and the anonymous cart merges on login.
 - **Product inheritance.** JPA `SINGLE_TABLE` with a discriminator; subtype fields are validated at the service boundary and the type is immutable.
 - **Observability and headers.** JSON logs to stdout, request access lines with templated paths, strict SPA CSP, API CSP, HSTS and a JaCoCo/ArchUnit gate.
@@ -207,6 +213,7 @@ tokens.
 - Hibernate cannot paginate a collection fetch correctly; order history loads the page first and enriches items with a second query.
 - Flyway ordered the original seed as V1000; it is now a repeatable migration so future schema versions apply cleanly.
 - The E2E suite caught two UI bugs that unit tests missed: stale URL filters when two filters changed quickly, and an empty error alert rendering on every form.
+- Two tool choices are deliberate: explicit mappers instead of MapStruct (small polymorphic mappings and no generated code), and `fetch` stubs instead of MSW (tests isolate the API boundary; Playwright covers real integration).
 - Production follow-up: public product responses still include `downloadUrl`, per the current contract; it should be hidden until purchase.
 - Platform work (AWS/Terraform, Datadog/Mixpanel, go-live) is documented in `docs/` but not implemented in this block.
 

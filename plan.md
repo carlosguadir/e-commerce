@@ -1,6 +1,7 @@
 # Plan de ejecución – Challenge Full Stack Java + React (Blossom)
 
-> Versión 5.1 · Bloque A (challenge) · 2026-12-12.
+> Versión 5.2 · Bloque A (challenge) · 2026-12-12.
+> Cambios v5.2: consentimiento de privacidad revocable, `mustChangePassword` en el JWT, cierre de huecos de calidad (ESLint, ErrorBoundary, cobertura frontend) y mappers/stubs documentados como decisión final.
 > Cambios v5.1: Podman en lugar de Docker; implementación por incrementos con commits agrupados por tipo de cambio.
 > Plataforma AWS, operación y go-live: `docs/architecture.md`, `docs/operations.md`, `docs/go-live.md`.
 > Estado: listo para implementar. No se crean recursos AWS hasta cerrar §13.
@@ -45,13 +46,13 @@ El enunciado evalúa Backend 40 %, Frontend 40 %, Documentación y teoría 20 %,
 |---|---|
 | Backend | Java 21, Spring Boot 3.x, Maven + Maven Wrapper |
 | Persistencia | PostgreSQL 16, Spring Data JPA/Hibernate, Flyway (incluye `pg_trgm`) |
-| Mapeo/DTOs | MapStruct, DTOs como `record` |
+| Mapeo/DTOs | Mappers manuales explícitos (mapeo polimórfico y moneda configurable; sin generación de código), DTOs como `record` |
 | Seguridad | Spring Security, JWT RS256 con `oauth2-resource-server`, BCrypt ≥12 |
 | Docs API | springdoc-openapi; Swagger en local/QA; contrato normativo en §4 |
 | Tests backend | JUnit 5, Mockito, MockMvc, Testcontainers, ArchUnit, JaCoCo ≥80 % de líneas |
 | Frontend | React 18, TypeScript, Vite; Node.js 24 LTS (mín. 22), npm con `package-lock.json` |
 | Estado/UI/formularios | Redux Toolkit + RTK Query; Material UI; React Hook Form + Zod |
-| Tests frontend | Vitest + React Testing Library + MSW |
+| Tests frontend | Vitest + React Testing Library con stubs de `fetch`; Playwright cubre la integración real |
 | E2E | Playwright |
 | Contenedores | Podman 5+ (`podman compose`; alternativa `podman-compose`) con `compose.yaml` |
 | Nube/IaC | AWS serverless + Terraform (`docs/architecture.md`) |
@@ -128,6 +129,7 @@ Decisiones cerradas de plataforma (VPC endpoint, Datadog, Mixpanel US, dominio C
 | POST | `/api/auth/logout` | Autenticado | Revoca la familia de refresh; 204 |
 | GET | `/api/auth/me` | Autenticado | Perfil: `id`, `name`, `email`, `role`, `mustChangePassword` |
 | POST | `/api/auth/change-password` | Autenticado | Exige contraseña actual; limpia `mustChangePassword`; revoca los refresh del usuario |
+| PUT | `/api/auth/privacy-consent` | Autenticado | Acepta o revoca el consentimiento (`accepted`); devuelve el perfil actualizado |
 | GET | `/api/products` | Público | `name`, `category`, `minPrice`, `maxPrice`, `page`, `size`, `sort`; solo activos; `includeInactive=true` solo ADMIN |
 | GET | `/api/products/categories` | Público | Categorías distintas de productos activos |
 | GET | `/api/products/{id}` | Público | Solo activos salvo ADMIN |
@@ -150,13 +152,13 @@ Convenciones: prefijo `/api`; JSON camelCase; fechas ISO-8601 UTC; dinero como n
   "accessToken": "<jwt>",
   "tokenType": "Bearer",
   "expiresIn": 900,
-  "user": { "id": 42, "name": "Ada", "email": "ada@example.com", "role": "USER", "mustChangePassword": false }
+  "user": { "id": 42, "name": "Ada", "email": "ada@example.com", "role": "USER", "mustChangePassword": false, "privacyConsent": true }
 }
 ```
 
 - `POST /api/auth/register` devuelve el mismo cuerpo con 201 (auto-login). En Prod exige `acceptedPrivacyPolicy=true`; en local/QA es opcional.
 - `POST /api/auth/refresh` devuelve `accessToken`, `expiresIn` y `user` (nunca el refresh token).
-- Requests: `RegisterRequest {name, email, password, acceptedPrivacyPolicy?}`, `LoginRequest {email, password}`, `ChangePasswordRequest {currentPassword, newPassword}`.
+- Requests: `RegisterRequest {name, email, password, acceptedPrivacyPolicy?}`, `LoginRequest {email, password}`, `ChangePasswordRequest {currentPassword, newPassword}`, `PrivacyConsentRequest {accepted}`.
 - Validación: nombre 2–100, email válido ≤254, contraseña 10–72 (límite BCrypt); email normalizado.
 
 **Productos**
@@ -262,7 +264,7 @@ com.blossom.shop
 ## 6. Seguridad
 
 **Sesión y tokens**
-- Access token: 15 min, en memoria del cliente. Claims: `iss`, `aud`, `sub` (id numérico), `role`, `iat`, `exp`, `jti`; validación con tolerancia de reloj de 60 s.
+- Access token: 15 min, en memoria del cliente. Claims: `iss`, `aud`, `sub` (id numérico), `role`, `mustChangePassword`, `iat`, `exp`, `jti`; validación con tolerancia de reloj de 60 s.
 - Refresh token: cookie httpOnly, `Secure`, `SameSite=Strict`, `Path=/api/auth`, rotativo, guardado hasheado; reutilización → revoca la familia (`familyId`). En local `Secure=false`; en QA/Prod `Secure=true`.
 - Clave RS256 en Secrets Manager; JWT con `kid` y `GET /.well-known/jwks.json` con dos claves activas para rotación sin corte. En local las claves se generan con `scripts/generate-dev-keys.sh`, se montan y nunca se commitean.
 - El `JwtDecoder` se construye con las claves públicas de configuración/Secrets Manager (sin llamada HTTP al propio endpoint durante el arranque).
