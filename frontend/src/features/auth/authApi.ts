@@ -2,6 +2,7 @@ import { createApi } from '@reduxjs/toolkit/query/react';
 import { baseQueryWithReauth } from '../../shared/api/baseQuery';
 import type {
   AuthResponse,
+  ChangePasswordRequest,
   LoginRequest,
   RegisterRequest,
   User,
@@ -27,6 +28,9 @@ export const authApi = createApi({
     logout: builder.mutation<void, void>({
       query: () => ({ url: '/auth/logout', method: 'POST' }),
     }),
+    changePassword: builder.mutation<void, ChangePasswordRequest>({
+      query: (body) => ({ url: '/auth/change-password', method: 'POST', body }),
+    }),
   }),
 });
 
@@ -36,4 +40,5 @@ export const {
   useRefreshMutation,
   useMeQuery,
   useLogoutMutation,
+  useChangePasswordMutation,
 } = authApi;

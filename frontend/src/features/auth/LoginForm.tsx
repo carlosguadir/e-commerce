@@ -31,7 +31,11 @@ export default function LoginForm() {
     try {
       const auth = await login(values).unwrap();
       dispatch(setCredentials({ accessToken: auth.accessToken, user: auth.user }));
-      navigate(safeReturnTo(searchParams.get('returnTo')), { replace: true });
+      if (auth.user.mustChangePassword) {
+        navigate('/change-password', { replace: true });
+      } else {
+        navigate(safeReturnTo(searchParams.get('returnTo')), { replace: true });
+      }
     } catch (error) {
       setApiError(error);
     }

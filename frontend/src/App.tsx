@@ -4,6 +4,7 @@ import ProtectedRoute from './features/auth/ProtectedRoute';
 import Layout from './shared/components/Layout';
 
 const CartPage = lazy(() => import('./pages/CartPage'));
+const ChangePasswordPage = lazy(() => import('./pages/ChangePasswordPage'));
 const HomePage = lazy(() => import('./pages/HomePage'));
 const LoginPage = lazy(() => import('./pages/LoginPage'));
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage'));
@@ -24,6 +25,7 @@ export default function App() {
         <Route path="cart" element={<CartPage />} />
         <Route element={<ProtectedRoute />}>
           <Route path="orders" element={<OrdersPage />} />
+          <Route path="change-password" element={<ChangePasswordPage />} />
         </Route>
         <Route path="*" element={<NotFoundPage />} />
       </Route>
