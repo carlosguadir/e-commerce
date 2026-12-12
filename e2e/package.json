@@ -3,6 +3,9 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
+  "engines": {
+    "node": ">=22.12"
+  },
   "scripts": {
     "test": "playwright test --project=chromium",
     "test:headed": "playwright test --project=chromium --headed",
