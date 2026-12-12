@@ -65,6 +65,7 @@ class JwtServiceTest {
         assertThat(signedJWT.getJWTClaimsSet().getAudience()).containsExactly("blossom-web");
         assertThat(signedJWT.getJWTClaimsSet().getSubject()).isEqualTo("42");
         assertThat(signedJWT.getJWTClaimsSet().getStringClaim("role")).isEqualTo("ADMIN");
+        assertThat(signedJWT.getJWTClaimsSet().getBooleanClaim("mustChangePassword")).isFalse();
         assertThat(signedJWT.getJWTClaimsSet().getExpirationTime().toInstant())
                 .isEqualTo(Instant.parse("2026-01-01T00:15:00Z"));
         assertThat(signedJWT.getJWTClaimsSet().getJWTID()).isNotBlank();

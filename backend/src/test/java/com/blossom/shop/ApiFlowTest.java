@@ -168,6 +168,39 @@ class ApiFlowTest {
     }
 
     @Test
+    void forcesFlaggedUsersToChangeTheirPasswordBeforeUsingTheApi() throws Exception {
+        createUser("flagged@example.com", Role.ADMIN, true);
+        String flaggedToken = login("flagged@example.com", PASSWORD);
+
+        mvc.perform(get("/api/auth/me")
+                        .header(HttpHeaders.AUTHORIZATION, bearer(flaggedToken)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.mustChangePassword").value(true));
+
+        mvc.perform(get("/api/products")
+                        .header(HttpHeaders.AUTHORIZATION, bearer(flaggedToken)))
+                .andExpect(status().isOk());
+
+        mvc.perform(get("/api/orders/me")
+                        .header(HttpHeaders.AUTHORIZATION, bearer(flaggedToken)))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("PASSWORD_CHANGE_REQUIRED"));
+
+        mvc.perform(post("/api/auth/change-password")
+                        .header(HttpHeaders.AUTHORIZATION, bearer(flaggedToken))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(json(Map.of(
+                                "currentPassword", PASSWORD,
+                                "newPassword", "BrandNew12345!"))))
+                .andExpect(status().isNoContent());
+
+        String updatedToken = login("flagged@example.com", "BrandNew12345!");
+        mvc.perform(get("/api/orders/me")
+                        .header(HttpHeaders.AUTHORIZATION, bearer(updatedToken)))
+                .andExpect(status().isOk());
+    }
+
+    @Test
     void refreshRequiresTheConfiguredOrigin() throws Exception {
         MvcResult registered = register("origin@example.com");
         Cookie cookie = registered.getResponse().getCookie("refresh_token");
@@ -493,13 +526,17 @@ class ApiFlowTest {
     }
 
     private void createAdmin(String email) {
-        User admin = new User();
-        admin.setName("Admin");
-        admin.setEmail(email);
-        admin.setPasswordHash(passwordEncoder.encode(PASSWORD));
-        admin.setRole(Role.ADMIN);
-        admin.setMustChangePassword(false);
-        userRepository.saveAndFlush(admin);
+        createUser(email, Role.ADMIN, false);
+    }
+
+    private void createUser(String email, Role role, boolean mustChangePassword) {
+        User user = new User();
+        user.setName(role == Role.ADMIN ? "Admin" : "User");
+        user.setEmail(email);
+        user.setPasswordHash(passwordEncoder.encode(PASSWORD));
+        user.setRole(role);
+        user.setMustChangePassword(mustChangePassword);
+        userRepository.saveAndFlush(user);
     }
 
     private long createPhysicalProduct(
