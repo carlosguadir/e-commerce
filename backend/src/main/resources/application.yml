@@ -43,6 +43,8 @@ app:
       key-id: ${JWT_KEY_ID:dev-1}
       private-key-path: ${JWT_PRIVATE_KEY_PATH:../secrets/dev/jwt-private.pem}
       public-key-path: ${JWT_PUBLIC_KEY_PATH:../secrets/dev/jwt-public.pem}
+      # Comma-separated kid=path entries for verification during key rotation.
+      previous-public-keys: ${JWT_PREVIOUS_PUBLIC_KEYS:}
       access-token-ttl: 15m
       refresh-token-ttl: 7d
     refresh-cookie:

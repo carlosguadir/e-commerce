@@ -44,6 +44,7 @@ class JwtServiceTest {
                 "test-kid",
                 "unused",
                 "unused",
+                java.util.List.of(),
                 Duration.ofMinutes(15),
                 Duration.ofDays(7));
         Clock clock = Clock.fixed(Instant.parse("2026-01-01T00:00:00Z"), ZoneOffset.UTC);
