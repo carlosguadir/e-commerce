@@ -1,13 +1,14 @@
 # Blossom Shop
 
 Full-stack challenge: a small e-commerce API and SPA with product catalog,
-JWT authentication, cart and orders.
+JWT authentication, cart and idempotent orders.
 
 ## Stack
 
-- Backend: Java 21, Spring Boot 3.x, PostgreSQL 16, Flyway, Maven Wrapper
+- Backend: Java 21, Spring Boot 3.5, PostgreSQL 16, Flyway, Maven Wrapper
 - Frontend: React 18, TypeScript, Vite, Redux Toolkit/RTK Query, Material UI
 - Containers: Podman + Podman Compose (`compose.yaml`)
+- Tests: JUnit 5, Testcontainers, ArchUnit, JaCoCo, Vitest/RTL, Playwright
 
 ## Quick start
 
@@ -41,6 +42,47 @@ podman compose down
 
 If `podman compose` is not available, use `podman-compose` with the same arguments.
 
+## API
+
+All errors are RFC 7807 `ProblemDetail` documents with `code`, `correlationId` and optional `errors[]`/`conflicts[]`.
+
+| Method | Path | Access | Notes |
+|---|---|---|---|
+| POST | `/api/auth/register` | public | Creates a USER; returns access token + refresh cookie |
+| POST | `/api/auth/login` | public | Generic errors, lockout after 5 failures |
+| POST | `/api/auth/refresh` | refresh cookie | Rotating token, reuse detection, Origin check |
+| POST | `/api/auth/logout` | cookie | Revokes the current refresh token family |
+| GET | `/api/auth/me` | Bearer | Current user; allowed during forced password change |
+| POST | `/api/auth/change-password` | Bearer | Revokes all refresh tokens |
+| GET | `/api/products` | public | `name`, `category`, `minPrice`, `maxPrice`, `page`, `size`, `sort`; `includeInactive` is ADMIN-only |
+| GET | `/api/products/{id}` | public | Active products unless the caller is ADMIN |
+| GET | `/api/products/categories` | public | Active categories |
+| POST/PUT/DELETE | `/api/products[/{id}]` | ADMIN | Physical/digital validation; DELETE is logical |
+| POST | `/api/orders` | Bearer | Requires `Idempotency-Key`; 201, replay 200, conflict 422 |
+| GET | `/api/orders/me` | Bearer | Paginated history, newest first |
+| GET | `/api/orders/{id}` | owner/ADMIN | Foreign orders return 404 |
+| POST | `/api/orders/{id}/cancel` | owner/ADMIN | Only `CREATED`; restores stock |
+| GET | `/.well-known/jwks.json` | public | Verification keys only |
+| GET | `/actuator/health` | public | Liveness/readiness |
+
+## Environment variables
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `SPRING_PROFILES_ACTIVE` | `local` in Compose | `local`/`qa` enable seed; `prod` disables Swagger |
+| `DB_URL`, `DB_USER`, `DB_PASSWORD` | local Compose values | PostgreSQL connection |
+| `APP_CURRENCY` | `USD` | Single store currency |
+| `APP_VERSION` | `dev` | Emitted in structured logs |
+| `JWT_ISSUER`, `JWT_AUDIENCE` | `blossom-api`, `blossom-web` | Token validation |
+| `JWT_KEY_ID` | `dev-1` | Key id used for signing |
+| `JWT_PRIVATE_KEY_PATH`, `JWT_PUBLIC_KEY_PATH` | Compose secrets | PEM key pair |
+| `JWT_PREVIOUS_PUBLIC_KEYS` | empty | Comma-separated `kid=path` keys accepted during rotation |
+| `REFRESH_COOKIE_SECURE` | `false` locally | Must be `true` behind HTTPS |
+| `CORS_ALLOWED_ORIGINS` | `http://localhost:5173` | Allowed browser origins |
+| `REQUIRE_PRIVACY_CONSENT` | `false` | Requires the registration checkbox |
+
+Never commit real secrets, `.env` files or PEM keys. QA/Prod secrets belong in AWS Secrets Manager.
+
 ## Local development
 
 Frontend on the host:
@@ -58,14 +100,17 @@ cd backend
 ./mvnw spring-boot:run
 ```
 
-Run checks:
+## Tests
+
+Backend (unit, repository, web integration, concurrency, architecture and coverage gate):
 
 ```bash
-cd backend && ./mvnw verify   # tests + ArchUnit + JaCoCo >=80% lines
-cd frontend && npm run typecheck && npm test && npm run build
+cd backend && ./mvnw verify
 ```
 
-Backend tests use Testcontainers. With rootless Podman, enable the socket first:
+`verify` runs 65 tests, ArchUnit rules and a JaCoCo line-coverage gate of 80%; the current suite is around 93%. The HTML report is in `backend/target/site/jacoco/index.html`.
+
+Testcontainers uses Podman's rootless socket:
 
 ```bash
 systemctl --user enable --now podman.socket
@@ -73,6 +118,43 @@ cd backend
 DOCKER_HOST=unix://$XDG_RUNTIME_DIR/podman/podman.sock \
 TESTCONTAINERS_RYUK_DISABLED=true \
 ./mvnw verify
+```
+
+Frontend:
+
+```bash
+cd frontend
+npm run typecheck && npm test && npm run build && npm audit --audit-level=high
+```
+
+End-to-end (Playwright, Chrome stable, stack running):
+
+```bash
+cd e2e
+npm ci
+npx playwright install ffmpeg
+npm test                 # 7 scenarios, parallel
+npm run test:headed      # watch the browser
+npm run report           # HTML report
+```
+
+Set `E2E_BASE_URL` to point at another environment. The scenarios cover registration/login/logout, catalog filters, product → cart → remove, checkout → history → cancellation, protected routes and validation errors, USER-vs-ADMIN authorization via the API, and idempotent double submission.
+
+CI runs three jobs: backend `verify`, frontend checks, and E2E against a Podman Compose stack; Playwright traces, videos and the stack log are uploaded as artifacts.
+
+## Demo
+
+The recorded walkthrough and captures are in [`docs/demo`](docs/demo):
+
+- [`blossom-demo.webm`](docs/demo/blossom-demo.webm) — register → search → cart → order → history → cancel
+- `01-register.png`, `02-products.png`, `03-product.png`, `04-cart.png`, `05-orders.png`, `06-order-cancelled.png`
+
+Regenerate them with:
+
+```bash
+cd e2e
+npm run demo
+npm run demo:collect
 ```
 
 ## Implemented so far
@@ -106,12 +188,42 @@ JWT_PREVIOUS_PUBLIC_KEYS=old-1=/run/secrets/blossom/old-jwt-public.pem
 The JWKS endpoint exposes all verification keys; only the primary key signs new
 tokens.
 
+## Design decisions
+
+- **Modular monolith.** Packages by feature (`auth`, `catalog`, `orders`, `user`, `shared`) with classic layers. Cross-module calls go through `ProductApi`/`UserApi`; ArchUnit fails the build if an internal type or a repository leaks through a controller.
+- **JWT with short access tokens.** RS256, `iss`/`aud`/`sub`/`role`/`jti`, 15-minute TTL, JWKS discovery, and refresh tokens stored only as hashes in rotating families. Reuse revokes the family.
+- **Idempotent orders.** The server stores a canonical request hash per `(user, Idempotency-Key)` for 24 h. Replays return the original order with `Idempotent-Replayed: true`; a different body is a 422.
+- **Stock safety.** Decrements happen in the order transaction with `@Version`; one optimistic retry is allowed, and exhausted conflicts return 409 with per-product details. Cancellation restores stock exactly once.
+- **Server-side money.** Prices and names are snapshotted into `OrderItem`; totals are recalculated with `BigDecimal` scale 2. Client prices are informative only.
+- **Error and correlation contract.** `ProblemDetail` plus `X-Correlation-Id`; the frontend sends the header on every call and shows a copyable reference on failures.
+- **Frontend state split.** RTK Query owns server data; Redux slices own auth and cart. Access tokens live in memory only, the cart is persisted per user, and the anonymous cart merges on login.
+- **Product inheritance.** JPA `SINGLE_TABLE` with a discriminator; subtype fields are validated at the service boundary and the type is immutable.
+- **Observability and headers.** JSON logs to stdout, request access lines with templated paths, strict SPA CSP, API CSP, HSTS and a JaCoCo/ArchUnit gate.
+
+## Challenges and follow-ups
+
+- Rootless Podman needed fully qualified image names and a Testcontainers socket override (`TESTCONTAINERS_RYUK_DISABLED`, `TESTCONTAINERS_HOST_OVERRIDE`).
+- Concurrent idempotent submissions race on the unique key; the service resolves the winner with a bounded wait and returns the replay instead of creating a second order.
+- Hibernate cannot paginate a collection fetch correctly; order history loads the page first and enriches items with a second query.
+- Flyway ordered the original seed as V1000; it is now a repeatable migration so future schema versions apply cleanly.
+- The E2E suite caught two UI bugs that unit tests missed: stale URL filters when two filters changed quickly, and an empty error alert rendering on every form.
+- Production follow-up: public product responses still include `downloadUrl`, per the current contract; it should be hidden until purchase.
+- Platform work (AWS/Terraform, Datadog/Mixpanel, go-live) is documented in `docs/` but not implemented in this block.
+
+## Documentation
+
+- [``]() — repository pattern, JPA vs Hibernate, React, delivery plan
+- [`docs/architecture.md`](docs/architecture.md) — ADRs and AWS reference architecture
+- [`docs/operations.md`](docs/operations.md) — correlation, logging, monitoring and support runbook
+- [`docs/go-live.md`](docs/go-live.md) — pipelines, DR, privacy and Go/No-Go checklist
+- [`plan.md`](plan.md) — Block A execution plan
+
 ## Repository layout
 
 - `backend/` — Spring Boot API
 - `frontend/` — React + Vite SPA
-- `e2e/` — Playwright (later increments)
-- `docs/` — architecture, operations, go-live and theory
+- `e2e/` — Playwright scenarios, page objects and demo recorder
+- `docs/` — architecture, operations, go-live, theory and demo artifacts
 - `infra/` — Terraform for the optional AWS platform (later increments)
 - `compose.yaml` — local Podman Compose stack
 
