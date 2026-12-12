@@ -61,7 +61,7 @@ cd backend
 Run checks:
 
 ```bash
-cd backend && ./mvnw verify
+cd backend && ./mvnw verify   # tests + ArchUnit + JaCoCo >=80% lines
 cd frontend && npm run typecheck && npm test && npm run build
 ```
 
@@ -84,6 +84,27 @@ TESTCONTAINERS_RYUK_DISABLED=true \
 - Orders API with `Idempotency-Key` replay/conflict semantics, atomic stock reservation, server-side totals, order history and cancellation with stock release
 - Swagger UI with Bearer authentication for local/QA
 - Frontend: login/register, product catalog, cart, idempotent checkout, order history and cancellation, silent session restore, and correlation references on API errors
+- Hardening: one-line JSON access logs with `correlationId`/`userId`, CSP and security headers, ArchUnit module boundaries, JaCoCo line-coverage gate at 80%, and JWT key rotation through the JWKS endpoint
+
+## Observability and key rotation
+
+Backend logs are JSON lines to stdout. Every request emits `method`, templated
+`path`, `status`, `durationMs`, `correlationId` and, for authenticated calls,
+the numeric `userId`; bodies, cookies and tokens are never logged.
+
+Access tokens are signed with the key named by `JWT_KEY_ID`. To rotate without
+invalidating sessions, publish the old public key through
+`JWT_PREVIOUS_PUBLIC_KEYS` as comma-separated `kid=path` entries, deploy the new
+primary key pair, and keep the old entry until all old access tokens expire
+(15 minutes):
+
+```bash
+JWT_KEY_ID=new-2
+JWT_PREVIOUS_PUBLIC_KEYS=old-1=/run/secrets/blossom/old-jwt-public.pem
+```
+
+The JWKS endpoint exposes all verification keys; only the primary key signs new
+tokens.
 
 ## Repository layout
 
@@ -94,7 +115,5 @@ TESTCONTAINERS_RYUK_DISABLED=true \
 - `infra/` — Terraform for the optional AWS platform (later increments)
 - `compose.yaml` — local Podman Compose stack
 
-Docker is not required.
-
-
-Route-level code splitting is enabled with React.lazy and Suspense.
+Docker is not required. Route-level code splitting is enabled with
+`React.lazy` and `Suspense`.
