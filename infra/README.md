@@ -156,6 +156,10 @@ Protect the `prod` GitHub environment with required reviewers.
   Prod has no seed, so the first-admin creation procedure is still pending.
 - **Zip/SnapStart:** this implementation deploys a container image with Lambda
   Web Adapter. Zip packaging and SnapStart remain a future optimization.
+- **Direct API endpoint:** CloudFront fronts the API, but the API Gateway
+  `execute-api` URL remains publicly reachable unless an origin-verify header or
+  resource policy is added. Restrict it before production so WAF cannot be
+  bypassed.
 - **IAM breadth:** the GitHub deploy role attaches `PowerUserAccess` plus
   scoped IAM role management because Terraform manages IAM. Review and split
   plan/apply roles before a real production account.
