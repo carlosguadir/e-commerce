@@ -24,7 +24,14 @@ The generated JWT keys live in `secrets/dev/`, are ignored by Git, and must neve
 Open:
 
 - Frontend: http://localhost:5173
+- Products: http://localhost:5173/products
+- Swagger UI: http://localhost:8080/swagger-ui/index.html
 - Backend health: http://localhost:8080/actuator/health
+
+Local seed accounts:
+
+- Admin: `admin@blossom.local` / `Admin12345!`
+- User: `user@blossom.local` / `User12345!`
 
 Stop the stack:
 
@@ -63,7 +70,9 @@ cd frontend && npm run typecheck && npm test && npm run build
 - Auth API: `register`, `login`, `refresh`, `logout`, `me`, `change-password`
 - JWT RS256 access tokens (15 min) and rotating refresh-token cookies with reuse detection
 - Account lockout after repeated failures and forced password change support
-- Frontend: login/register screens, protected `/orders` route, silent session restore, and correlation references on API errors
+- Product catalog with physical/digital inheritance, 15 local seed products, name/category/price filters, sorting, pagination, categories and admin CRUD
+- Swagger UI with Bearer authentication for local/QA
+- Frontend: login/register, product list with URL filters, product detail, protected `/orders` route, silent session restore, and correlation references on API errors
 
 ## Repository layout
 
