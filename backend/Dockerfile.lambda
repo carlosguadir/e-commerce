@@ -1,0 +1,15 @@
+FROM public.ecr.aws/docker/library/amazoncorretto:21-al2023
+
+COPY --from=public.ecr.aws/awsguru/aws-lambda-adapter:1.1.0 /lambda-adapter /opt/extensions/lambda-adapter
+
+ENV PORT=8080 \
+    AWS_LWA_PORT=8080 \
+    AWS_LWA_READINESS_CHECK_PATH=/actuator/health \
+    JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=75"
+
+WORKDIR /opt
+COPY target/shop-api-*.jar /opt/app.jar
+
+EXPOSE 8080
+
+CMD ["java", "-jar", "/opt/app.jar"]

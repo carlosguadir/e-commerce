@@ -29,5 +29,14 @@ e2e/test-results/
 e2e/playwright-report/
 coverage/
 
+# Terraform
+infra/**/.terraform/
+infra/**/*.tfstate
+infra/**/*.tfstate.*
+infra/**/*.tfplan
+infra/**/.terraform.tfstate.lock.info
+infra/envs/*/backend.hcl
+infra/envs/*/terraform.tfvars
+
 # Podman local state
 .podman/

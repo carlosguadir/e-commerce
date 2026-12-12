@@ -1,0 +1,18 @@
+state_bucket_name = "blossom-tfstate-ACCOUNT_ID"
+lambda_image_uri  = "ACCOUNT_ID.dkr.ecr.us-east-1.amazonaws.com/blossom-shop-prod:BOOTSTRAP"
+
+# Set secrets through the environment, never in tfvars:
+#   export TF_VAR_jwt_private_key_pem="$(cat secrets/prod/jwt-private.pem)"
+#   export TF_VAR_jwt_public_key_pem="$(cat secrets/prod/jwt-public.pem)"
+#
+# jwt_key_id = "prod-1"
+# jwt_previous_public_keys = "old-1=/run/secrets/old-public.pem"
+
+github_repository        = "ORG/REPO"
+github_allowed_subjects  = ["repo:ORG/REPO:environment:prod"]
+create_oidc_provider     = true
+# oidc_provider_arn      = "arn:aws:iam::ACCOUNT_ID:oidc-provider/token.actions.githubusercontent.com"
+
+# alarm_email = "ops@example.com"
+# domain_name = "shop.example.com"
+# acm_certificate_arn = "arn:aws:acm:us-east-1:ACCOUNT_ID:certificate/..."
