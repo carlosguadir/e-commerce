@@ -2,13 +2,17 @@ package com.blossom.shop.shared.error;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.http.ProblemDetail;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
 
 import java.util.List;
 import java.util.Map;
@@ -47,6 +51,24 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ProblemDetail> handleUnreadable(HttpMessageNotReadableException exception) {
         return ResponseEntity.status(ErrorCode.MALFORMED_REQUEST.status())
                 .body(problems.create(ErrorCode.MALFORMED_REQUEST, "Request body is missing or malformed"));
+    }
+
+    @ExceptionHandler({MethodArgumentTypeMismatchException.class, MissingServletRequestParameterException.class})
+    public ResponseEntity<ProblemDetail> handleBadParameter(Exception exception) {
+        return ResponseEntity.status(ErrorCode.MALFORMED_REQUEST.status())
+                .body(problems.create(ErrorCode.MALFORMED_REQUEST, "Request parameter is malformed"));
+    }
+
+    @ExceptionHandler(OptimisticLockingFailureException.class)
+    public ResponseEntity<ProblemDetail> handleOptimisticLock(OptimisticLockingFailureException exception) {
+        return ResponseEntity.status(ErrorCode.CONCURRENT_MODIFICATION.status())
+                .body(problems.create(ErrorCode.CONCURRENT_MODIFICATION, "The resource was modified concurrently"));
+    }
+
+    @ExceptionHandler(AccessDeniedException.class)
+    public ResponseEntity<ProblemDetail> handleAccessDenied(AccessDeniedException exception) {
+        return ResponseEntity.status(ErrorCode.FORBIDDEN.status())
+                .body(problems.create(ErrorCode.FORBIDDEN, "Access denied"));
     }
 
     @ExceptionHandler(Exception.class)

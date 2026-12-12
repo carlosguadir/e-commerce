@@ -66,7 +66,17 @@ public class SecurityConfig {
                 .authorizeHttpRequests(authorize -> authorize
                         .requestMatchers(HttpMethod.POST, "/api/auth/register", "/api/auth/login", "/api/auth/refresh")
                         .permitAll()
-                        .requestMatchers("/.well-known/jwks.json", "/actuator/health", "/actuator/health/**", "/actuator/info", "/error")
+                        .requestMatchers(HttpMethod.GET, "/api/products", "/api/products/**")
+                        .permitAll()
+                        .requestMatchers(
+                                "/.well-known/jwks.json",
+                                "/actuator/health",
+                                "/actuator/health/**",
+                                "/actuator/info",
+                                "/v3/api-docs/**",
+                                "/swagger-ui/**",
+                                "/swagger-ui.html",
+                                "/error")
                         .permitAll()
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(oauth2 -> oauth2
