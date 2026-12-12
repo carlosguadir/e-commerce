@@ -8,7 +8,10 @@ import {
   Stack,
   Typography,
 } from '@mui/material';
+import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
+import { useAppDispatch } from '../app/hooks';
+import { addItem } from '../features/cart/cartSlice';
 import { useGetProductQuery } from '../features/products/productsApi';
 import ErrorState from '../shared/components/ErrorState';
 import PageLoader from '../shared/components/PageLoader';
@@ -17,6 +20,8 @@ import { formatMoney } from '../shared/utils/money';
 export default function ProductPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const dispatch = useAppDispatch();
+  const [added, setAdded] = useState(false);
   const productId = Number(id);
   const skip = Number.isNaN(productId);
   const { data: product, isLoading, isError, error, refetch } = useGetProductQuery(
@@ -93,6 +98,29 @@ export default function ProductPage() {
                 Download after purchase
               </MuiLink>
             )}
+            <Stack direction="row" spacing={2}>
+              <Button
+                variant="contained"
+                disabled={product.stock <= 0 || !product.active}
+                onClick={() => {
+                  dispatch(
+                    addItem({
+                      productId: product.id,
+                      name: product.name,
+                      price: product.price,
+                      currency: product.currency,
+                      imageUrl: product.imageUrl,
+                      stock: product.stock,
+                      quantity: 1,
+                    }),
+                  );
+                  setAdded(true);
+                }}
+              >
+                {added ? 'Added to cart' : 'Add to cart'}
+              </Button>
+              <Button onClick={() => navigate('/cart')}>Go to cart</Button>
+            </Stack>
           </Stack>
         </Stack>
       </Paper>

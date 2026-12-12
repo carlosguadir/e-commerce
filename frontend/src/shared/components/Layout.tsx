@@ -6,15 +6,19 @@ import {
   Toolbar,
   Typography,
 } from '@mui/material';
+import { Suspense } from 'react';
 import { Outlet, useNavigate } from 'react-router-dom';
 import { useAppDispatch, useAppSelector } from '../../app/hooks';
 import { useLogoutMutation } from '../../features/auth/authApi';
 import { clearCredentials } from '../../features/auth/authSlice';
+import { selectCartCount } from '../../features/cart/cartSlice';
+import PageLoader from './PageLoader';
 
 export default function Layout() {
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
   const { status, user } = useAppSelector((state) => state.auth);
+  const cartCount = useAppSelector(selectCartCount);
   const [logout, { isLoading }] = useLogoutMutation();
 
   const handleLogout = async () => {
@@ -44,6 +48,9 @@ export default function Layout() {
           <Button color="inherit" onClick={() => navigate('/products')}>
             Products
           </Button>
+          <Button color="inherit" onClick={() => navigate('/cart')}>
+            Cart ({cartCount})
+          </Button>
           {status === 'authenticated' && user ? (
             <>
               <Typography sx={{ mr: 2 }}>{user.name}</Typography>
@@ -64,7 +71,9 @@ export default function Layout() {
         </Toolbar>
       </AppBar>
       <Container maxWidth="lg" sx={{ py: 4 }}>
-        <Outlet />
+        <Suspense fallback={<PageLoader label="Loading page…" />}>
+          <Outlet />
+        </Suspense>
       </Container>
     </Box>
   );

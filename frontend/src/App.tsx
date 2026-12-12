@@ -1,13 +1,16 @@
+import { lazy } from 'react';
 import { Route, Routes } from 'react-router-dom';
 import ProtectedRoute from './features/auth/ProtectedRoute';
 import Layout from './shared/components/Layout';
-import HomePage from './pages/HomePage';
-import LoginPage from './pages/LoginPage';
-import NotFoundPage from './pages/NotFoundPage';
-import OrdersPage from './pages/OrdersPage';
-import ProductPage from './pages/ProductPage';
-import ProductsPage from './pages/ProductsPage';
-import RegisterPage from './pages/RegisterPage';
+
+const CartPage = lazy(() => import('./pages/CartPage'));
+const HomePage = lazy(() => import('./pages/HomePage'));
+const LoginPage = lazy(() => import('./pages/LoginPage'));
+const NotFoundPage = lazy(() => import('./pages/NotFoundPage'));
+const OrdersPage = lazy(() => import('./pages/OrdersPage'));
+const ProductPage = lazy(() => import('./pages/ProductPage'));
+const ProductsPage = lazy(() => import('./pages/ProductsPage'));
+const RegisterPage = lazy(() => import('./pages/RegisterPage'));
 
 export default function App() {
   return (
@@ -18,6 +21,7 @@ export default function App() {
         <Route path="register" element={<RegisterPage />} />
         <Route path="products" element={<ProductsPage />} />
         <Route path="products/:id" element={<ProductPage />} />
+        <Route path="cart" element={<CartPage />} />
         <Route element={<ProtectedRoute />}>
           <Route path="orders" element={<OrdersPage />} />
         </Route>
