@@ -11,12 +11,15 @@ JWT authentication, cart and orders.
 
 ## Quick start
 
-Prerequisites: Podman 5+, `podman-compose`, and free ports `5173`, `8080`, `5432`.
+Prerequisites: Podman 5+, `podman-compose`, OpenSSL, and free ports `5173`, `8080`, `5432`.
 
 ```bash
 cp .env.example .env
+./scripts/generate-dev-keys.sh
 podman compose up -d --build
 ```
+
+The generated JWT keys live in `secrets/dev/`, are ignored by Git, and must never be used outside local development.
 
 Open:
 
@@ -54,6 +57,13 @@ Run checks:
 cd backend && ./mvnw verify
 cd frontend && npm run typecheck && npm test && npm run build
 ```
+
+## Implemented so far
+
+- Auth API: `register`, `login`, `refresh`, `logout`, `me`, `change-password`
+- JWT RS256 access tokens (15 min) and rotating refresh-token cookies with reuse detection
+- Account lockout after repeated failures and forced password change support
+- Frontend: login/register screens, protected `/orders` route, silent session restore, and correlation references on API errors
 
 ## Repository layout
 
