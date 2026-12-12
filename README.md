@@ -65,6 +65,16 @@ cd backend && ./mvnw verify
 cd frontend && npm run typecheck && npm test && npm run build
 ```
 
+Backend tests use Testcontainers. With rootless Podman, enable the socket first:
+
+```bash
+systemctl --user enable --now podman.socket
+cd backend
+DOCKER_HOST=unix://$XDG_RUNTIME_DIR/podman/podman.sock \
+TESTCONTAINERS_RYUK_DISABLED=true \
+./mvnw verify
+```
+
 ## Implemented so far
 
 - Auth API: `register`, `login`, `refresh`, `logout`, `me`, `change-password`
