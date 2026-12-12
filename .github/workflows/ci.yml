@@ -47,3 +47,56 @@ jobs:
         run: npm run build
       - name: Audit
         run: npm audit --audit-level=high
+
+  e2e:
+    name: E2E
+    runs-on: ubuntu-latest
+    needs: [backend, frontend]
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Podman Compose
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y podman uidmap slirp4netns pipx
+          sudo usermod --add-subuids 100000-165535 --add-subgids 100000-165535 "$USER"
+          podman system migrate
+          pipx install --force podman-compose
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: Start stack
+        run: |
+          ./scripts/generate-dev-keys.sh
+          podman-compose up -d --build
+          timeout 240 bash -c 'until curl -fsS http://localhost:5173/healthz >/dev/null && curl -fsS http://localhost:8080/actuator/health | grep -q "UP"; do sleep 3; done'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: e2e/package-lock.json
+      - name: Install Playwright
+        working-directory: e2e
+        run: |
+          npm ci
+          npx playwright install ffmpeg
+      - name: Run E2E
+        working-directory: e2e
+        run: npm test
+        env:
+          CI: true
+      - name: Collect stack logs
+        if: failure()
+        run: |
+          mkdir -p e2e/test-results
+          podman-compose logs > e2e/test-results/stack.log || true
+      - name: Upload Playwright artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            e2e/playwright-report
+            e2e/test-results
+          retention-days: 7
+      - name: Stop stack
+        if: always()
+        run: podman-compose down -v || true
