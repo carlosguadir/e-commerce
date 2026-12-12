@@ -8,21 +8,33 @@ import authReducer, {
   initialAuthState,
   type AuthState,
 } from '../features/auth/authSlice';
+import cartReducer, {
+  initialCartState,
+  type CartState,
+} from '../features/cart/cartSlice';
+import { ordersApi } from '../features/orders/ordersApi';
 import { productsApi } from '../features/products/productsApi';
 
-export function createTestStore(auth?: Partial<AuthState>) {
+export function createTestStore(
+  auth?: Partial<AuthState>,
+  cart?: Partial<CartState>,
+) {
   return configureStore({
     reducer: {
       auth: authReducer,
+      cart: cartReducer,
       [authApi.reducerPath]: authApi.reducer,
       [productsApi.reducerPath]: productsApi.reducer,
+      [ordersApi.reducerPath]: ordersApi.reducer,
     },
     middleware: (getDefaultMiddleware) =>
       getDefaultMiddleware()
         .concat(authApi.middleware)
-        .concat(productsApi.middleware),
+        .concat(productsApi.middleware)
+        .concat(ordersApi.middleware),
     preloadedState: {
       auth: { ...initialAuthState, ...auth },
+      cart: { ...initialCartState, ...cart },
     },
   });
 }
@@ -30,13 +42,14 @@ export function createTestStore(auth?: Partial<AuthState>) {
 interface RenderOptions {
   route?: string;
   auth?: Partial<AuthState>;
+  cart?: Partial<CartState>;
 }
 
 export function renderWithProviders(
   ui: ReactElement,
   options: RenderOptions = {},
 ) {
-  const store = createTestStore(options.auth);
+  const store = createTestStore(options.auth, options.cart);
   return {
     store,
     ...render(

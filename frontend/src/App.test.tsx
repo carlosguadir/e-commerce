@@ -17,10 +17,10 @@ const authenticated: Partial<AuthState> = {
 };
 
 describe('App', () => {
-  it('renders the application shell', () => {
+  it('renders the application shell', async () => {
     renderWithProviders(<App />, { auth: authenticated });
     expect(
-      screen.getByRole('heading', { name: 'Blossom Shop' }),
+      await screen.findByRole('heading', { name: 'Blossom Shop' }),
     ).toBeInTheDocument();
   });
 });

@@ -23,12 +23,14 @@ describe('ProtectedRoute', () => {
     ).toBeInTheDocument();
   });
 
-  it('renders protected content for authenticated users', () => {
+  it('renders protected content for authenticated users', async () => {
     renderWithProviders(<App />, {
       route: '/orders',
       auth: { status: 'authenticated', accessToken: 'token', user },
     });
 
-    expect(screen.getByRole('heading', { name: 'Orders' })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { name: 'Orders' }),
+    ).toBeInTheDocument();
   });
 });
