@@ -17,12 +17,22 @@ services:
 
   backend:
     build: ./backend
+    # Local-only: rootless Podman maps container root to the host user so the
+    # read-only 0600 dev keys are readable. The image itself runs as non-root.
+    user: "0:0"
     environment:
       SPRING_PROFILES_ACTIVE: local
       DB_URL: jdbc:postgresql://db:5432/${POSTGRES_DB:-blossom}
       DB_USER: ${POSTGRES_USER:-blossom}
       DB_PASSWORD: ${POSTGRES_PASSWORD:-blossom}
       APP_CURRENCY: ${APP_CURRENCY:-USD}
+      JWT_KEY_ID: dev-1
+      JWT_PRIVATE_KEY_PATH: /run/secrets/blossom/jwt-private.pem
+      JWT_PUBLIC_KEY_PATH: /run/secrets/blossom/jwt-public.pem
+      REFRESH_COOKIE_SECURE: "false"
+      CORS_ALLOWED_ORIGINS: http://localhost:5173
+    volumes:
+      - ./secrets/dev:/run/secrets/blossom:ro
     ports:
       - "8080:8080"
     depends_on:
