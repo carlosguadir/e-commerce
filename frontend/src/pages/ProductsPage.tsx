@@ -33,7 +33,9 @@ export default function ProductsPage() {
   const sort = searchParams.get('sort') ?? 'name';
 
   useEffect(() => {
-    setNameInput(urlName);
+    if (debouncedName !== urlName) {
+      setNameInput(urlName);
+    }
   }, [urlName]);
 
   useEffect(() => {
