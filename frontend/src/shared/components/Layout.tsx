@@ -41,6 +41,9 @@ export default function Layout() {
             Blossom Shop
           </Typography>
           <Box sx={{ flexGrow: 1 }} />
+          <Button color="inherit" onClick={() => navigate('/products')}>
+            Products
+          </Button>
           {status === 'authenticated' && user ? (
             <>
               <Typography sx={{ mr: 2 }}>{user.name}</Typography>

@@ -14,6 +14,13 @@ export default function HomePage() {
       <Typography color="text.secondary">
         Frontend and authentication are running.
       </Typography>
+      <Button
+        variant="outlined"
+        sx={{ alignSelf: 'flex-start' }}
+        onClick={() => navigate('/products')}
+      >
+        Browse products
+      </Button>
       {status === 'authenticated' && user ? (
         <Paper sx={{ p: 3 }}>
           <Typography>

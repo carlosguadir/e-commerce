@@ -5,6 +5,8 @@ import HomePage from './pages/HomePage';
 import LoginPage from './pages/LoginPage';
 import NotFoundPage from './pages/NotFoundPage';
 import OrdersPage from './pages/OrdersPage';
+import ProductPage from './pages/ProductPage';
+import ProductsPage from './pages/ProductsPage';
 import RegisterPage from './pages/RegisterPage';
 
 export default function App() {
@@ -14,6 +16,8 @@ export default function App() {
         <Route index element={<HomePage />} />
         <Route path="login" element={<LoginPage />} />
         <Route path="register" element={<RegisterPage />} />
+        <Route path="products" element={<ProductsPage />} />
+        <Route path="products/:id" element={<ProductPage />} />
         <Route element={<ProtectedRoute />}>
           <Route path="orders" element={<OrdersPage />} />
         </Route>
