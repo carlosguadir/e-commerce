@@ -47,23 +47,28 @@ export default function ProductsPage() {
 
   useEffect(() => {
     if (debouncedName !== urlName) {
+      // Back/forward navigation updates the URL; mirror it in the input.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setNameInput(urlName);
     }
+    // Only URL changes should reset the draft input.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [urlName]);
 
   useEffect(() => {
-    if (debouncedName === urlName) {
+    if (debouncedName === urlName || debouncedName !== nameInput) {
       return;
     }
-    const next = latestParams();
+    const next = new URLSearchParams(pendingParams.current ?? searchParams);
     if (debouncedName) {
       next.set('name', debouncedName);
     } else {
       next.delete('name');
     }
     next.set('page', '0');
-    commitParams(next);
-  }, [debouncedName]);
+    pendingParams.current = next;
+    setSearchParams(next, { replace: true });
+  }, [debouncedName, nameInput, urlName, searchParams, setSearchParams]);
 
   const query: ProductListParams = { page, size: PAGE_SIZE, sort };
   if (urlName.trim()) {
