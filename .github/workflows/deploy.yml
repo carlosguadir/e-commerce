@@ -1,0 +1,209 @@
+name: Deploy
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Target environment
+        type: choice
+        options: [qa, prod]
+        default: qa
+      image_tag:
+        description: Optional image tag (defaults to the commit SHA)
+        type: string
+        required: false
+  push:
+    branches: [main]
+    paths:
+      - 'backend/**'
+      - 'frontend/**'
+      - 'infra/**'
+      - '.github/workflows/deploy.yml'
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: deploy-${{ github.event.inputs.environment || 'qa' }}
+  cancel-in-progress: false
+
+env:
+  AWS_REGION: ${{ vars.AWS_REGION || 'us-east-1' }}
+  ENVIRONMENT: ${{ github.event.inputs.environment || 'qa' }}
+  TF_STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
+  AWS_ROLE_ARN: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+  OIDC_PROVIDER_ARN: ${{ vars.OIDC_PROVIDER_ARN }}
+  DOMAIN_NAME: ${{ vars.DOMAIN_NAME }}
+  ACM_CERTIFICATE_ARN: ${{ vars.ACM_CERTIFICATE_ARN }}
+  ALARM_EMAIL: ${{ vars.ALARM_EMAIL }}
+
+jobs:
+  deploy:
+    name: Deploy ${{ github.event.inputs.environment || 'qa' }}
+    runs-on: ubuntu-latest
+    environment: ${{ github.event.inputs.environment || 'qa' }}
+    timeout-minutes: 30
+    if: vars.AWS_DEPLOY_ROLE_ARN != ''
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ env.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - name: Build backend jar
+        working-directory: backend
+        run: ./mvnw -B -DskipTests package
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Build frontend
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run build
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.17.3
+
+      - name: Terraform init
+        working-directory: infra/envs/${{ env.ENVIRONMENT }}
+        run: |
+          terraform init -input=false \
+            -backend-config="bucket=${TF_STATE_BUCKET}" \
+            -backend-config="key=blossom-shop/${ENVIRONMENT}/terraform.tfstate" \
+            -backend-config="region=${AWS_REGION}" \
+            -backend-config="encrypt=true" \
+            -backend-config="use_lockfile=true"
+
+      - name: Ensure ECR repository exists
+        working-directory: infra/envs/${{ env.ENVIRONMENT }}
+        env:
+          TF_VAR_jwt_private_key_pem: ${{ secrets.JWT_PRIVATE_KEY_PEM }}
+          TF_VAR_jwt_public_key_pem: ${{ secrets.JWT_PUBLIC_KEY_PEM }}
+        run: |
+          terraform apply -input=false -auto-approve \
+            -target=module.stack.module.ecr \
+            -var="project=blossom-shop" \
+            -var="environment=${ENVIRONMENT}" \
+            -var="aws_region=${AWS_REGION}" \
+            -var="state_bucket_name=${TF_STATE_BUCKET}" \
+            -var="lambda_image_uri=public.ecr.aws/docker/library/amazoncorretto:21-al2023" \
+            -var="github_repository=${GITHUB_REPOSITORY}" \
+            -var="github_allowed_subjects=[\"repo:${GITHUB_REPOSITORY}:environment:${ENVIRONMENT}\"]" \
+            -var="create_oidc_provider=false" \
+            -var="oidc_provider_arn=${OIDC_PROVIDER_ARN}" \
+            -var="domain_name=${DOMAIN_NAME}" \
+            -var="acm_certificate_arn=${ACM_CERTIFICATE_ARN}" \
+            -var="alarm_email=${ALARM_EMAIL}"
+
+      - name: Resolve image URI
+        id: image
+        working-directory: infra/envs/${{ env.ENVIRONMENT }}
+        run: |
+          TAG="${{ github.event.inputs.image_tag }}"
+          if [ -z "$TAG" ]; then TAG="${GITHUB_SHA::12}"; fi
+          ECR_URL="$(terraform output -raw ecr_repository_url)"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "uri=${ECR_URL}:${TAG}" >> "$GITHUB_OUTPUT"
+          echo "registry=${ECR_URL%%/*}" >> "$GITHUB_OUTPUT"
+
+      - name: Install Podman
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y podman
+
+      - name: Build and push Lambda image
+        env:
+          IMAGE_URI: ${{ steps.image.outputs.uri }}
+          ECR_REGISTRY: ${{ steps.image.outputs.registry }}
+        run: |
+          aws ecr get-login-password --region "$AWS_REGION" \
+            | podman login --username AWS --password-stdin "$ECR_REGISTRY"
+          podman build \
+            -f backend/Dockerfile.lambda \
+            --ignorefile backend/.dockerignore.lambda \
+            -t "$IMAGE_URI" \
+            backend
+          podman push "$IMAGE_URI"
+
+      - name: Terraform apply
+        working-directory: infra/envs/${{ env.ENVIRONMENT }}
+        env:
+          TF_VAR_jwt_private_key_pem: ${{ secrets.JWT_PRIVATE_KEY_PEM }}
+          TF_VAR_jwt_public_key_pem: ${{ secrets.JWT_PUBLIC_KEY_PEM }}
+        run: |
+          terraform apply -input=false -auto-approve \
+            -var="project=blossom-shop" \
+            -var="environment=${ENVIRONMENT}" \
+            -var="aws_region=${AWS_REGION}" \
+            -var="state_bucket_name=${TF_STATE_BUCKET}" \
+            -var="lambda_image_uri=${{ steps.image.outputs.uri }}" \
+            -var="github_repository=${GITHUB_REPOSITORY}" \
+            -var="github_allowed_subjects=[\"repo:${GITHUB_REPOSITORY}:environment:${ENVIRONMENT}\"]" \
+            -var="create_oidc_provider=false" \
+            -var="oidc_provider_arn=${OIDC_PROVIDER_ARN}" \
+            -var="domain_name=${DOMAIN_NAME}" \
+            -var="acm_certificate_arn=${ACM_CERTIFICATE_ARN}" \
+            -var="alarm_email=${ALARM_EMAIL}" \
+            -var="app_version=${{ steps.image.outputs.tag }}"
+
+      - name: Configure browser origin
+        working-directory: infra/envs/${{ env.ENVIRONMENT }}
+        env:
+          TF_VAR_jwt_private_key_pem: ${{ secrets.JWT_PRIVATE_KEY_PEM }}
+          TF_VAR_jwt_public_key_pem: ${{ secrets.JWT_PUBLIC_KEY_PEM }}
+        run: |
+          if [ -n "${DOMAIN_NAME}" ]; then
+            ORIGIN="https://${DOMAIN_NAME}"
+          else
+            ORIGIN="https://$(terraform output -raw cloudfront_domain_name)"
+          fi
+          terraform apply -input=false -auto-approve \
+            -var="project=blossom-shop" \
+            -var="environment=${ENVIRONMENT}" \
+            -var="aws_region=${AWS_REGION}" \
+            -var="state_bucket_name=${TF_STATE_BUCKET}" \
+            -var="lambda_image_uri=${{ steps.image.outputs.uri }}" \
+            -var="github_repository=${GITHUB_REPOSITORY}" \
+            -var="github_allowed_subjects=[\"repo:${GITHUB_REPOSITORY}:environment:${ENVIRONMENT}\"]" \
+            -var="create_oidc_provider=false" \
+            -var="oidc_provider_arn=${OIDC_PROVIDER_ARN}" \
+            -var="domain_name=${DOMAIN_NAME}" \
+            -var="acm_certificate_arn=${ACM_CERTIFICATE_ARN}" \
+            -var="alarm_email=${ALARM_EMAIL}" \
+            -var="app_version=${{ steps.image.outputs.tag }}" \
+            -var="cors_allowed_origins=${ORIGIN}"
+
+      - name: Publish frontend
+        working-directory: infra/envs/${{ env.ENVIRONMENT }}
+        run: |
+          BUCKET="$(terraform output -raw web_bucket_name)"
+          DOMAIN="$(terraform output -raw cloudfront_domain_name)"
+          DISTRIBUTION="$(terraform output -raw cloudfront_distribution_id)"
+          aws s3 sync ../../../frontend/dist "s3://${BUCKET}" --delete
+          aws cloudfront create-invalidation --distribution-id "$DISTRIBUTION" --paths "/*"
+          echo "https://${DOMAIN}" > /tmp/deployment-url
+
+      - name: Smoke test
+        working-directory: infra/envs/${{ env.ENVIRONMENT }}
+        run: |
+          BASE_URL="$(cat /tmp/deployment-url)"
+          curl -fsS "${BASE_URL}/api/products" | grep -q '"items"'
+          curl -fsS "${BASE_URL}/" >/dev/null
+          echo "Smoke test passed for ${BASE_URL}"
