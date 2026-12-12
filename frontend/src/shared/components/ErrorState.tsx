@@ -9,6 +9,9 @@ interface ErrorStateProps {
 
 export default function ErrorState({ error, onRetry }: ErrorStateProps) {
   const [copied, setCopied] = useState(false);
+  if (error == null) {
+    return null;
+  }
   const message = errorMessage(error);
   const reference = errorReference(error);
 
