@@ -81,8 +81,9 @@ TESTCONTAINERS_RYUK_DISABLED=true \
 - JWT RS256 access tokens (15 min) and rotating refresh-token cookies with reuse detection
 - Account lockout after repeated failures and forced password change support
 - Product catalog with physical/digital inheritance, 15 local seed products, name/category/price filters, sorting, pagination, categories and admin CRUD
+- Orders API with `Idempotency-Key` replay/conflict semantics, atomic stock reservation, server-side totals, order history and cancellation with stock release
 - Swagger UI with Bearer authentication for local/QA
-- Frontend: login/register, product list with URL filters, product detail, protected `/orders` route, silent session restore, and correlation references on API errors
+- Frontend: login/register, product catalog, cart, idempotent checkout, order history and cancellation, silent session restore, and correlation references on API errors
 
 ## Repository layout
 
@@ -94,3 +95,6 @@ TESTCONTAINERS_RYUK_DISABLED=true \
 - `compose.yaml` — local Podman Compose stack
 
 Docker is not required.
+
+
+Route-level code splitting is enabled with React.lazy and Suspense.
