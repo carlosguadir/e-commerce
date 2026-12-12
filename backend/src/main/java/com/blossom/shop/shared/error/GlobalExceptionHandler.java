@@ -31,8 +31,19 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(ApiException.class)
     public ResponseEntity<ProblemDetail> handleApi(ApiException exception) {
         ErrorCode code = exception.getCode();
-        return ResponseEntity.status(code.status())
-                .body(problems.create(code, exception.getMessage()));
+        ResponseEntity.BodyBuilder builder = ResponseEntity.status(code.status());
+        if (code == ErrorCode.IDEMPOTENCY_IN_PROGRESS) {
+            builder.header(org.springframework.http.HttpHeaders.RETRY_AFTER, "1");
+        }
+        return builder.body(problems.create(code, exception.getMessage()));
+    }
+
+    @ExceptionHandler(InsufficientStockException.class)
+    public ResponseEntity<ProblemDetail> handleInsufficientStock(InsufficientStockException exception) {
+        ProblemDetail problem = problems.create(
+                ErrorCode.INSUFFICIENT_STOCK, exception.getMessage());
+        problem.setProperty("conflicts", exception.getConflicts());
+        return ResponseEntity.status(ErrorCode.INSUFFICIENT_STOCK.status()).body(problem);
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)

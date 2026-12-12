@@ -13,11 +13,17 @@ public enum ErrorCode {
     FORBIDDEN(HttpStatus.FORBIDDEN, "Forbidden"),
     USER_NOT_FOUND(HttpStatus.NOT_FOUND, "User not found"),
     PRODUCT_NOT_FOUND(HttpStatus.NOT_FOUND, "Product not found"),
+    ORDER_NOT_FOUND(HttpStatus.NOT_FOUND, "Order not found"),
     PRODUCT_TYPE_IMMUTABLE(HttpStatus.BAD_REQUEST, "Product type is immutable"),
     SORT_NOT_ALLOWED(HttpStatus.BAD_REQUEST, "Sort field not allowed"),
+    IDEMPOTENCY_KEY_REQUIRED(HttpStatus.BAD_REQUEST, "Idempotency-Key is required"),
     EMAIL_ALREADY_EXISTS(HttpStatus.CONFLICT, "Email already exists"),
     PRODUCT_INACTIVE(HttpStatus.CONFLICT, "Product is inactive"),
+    INSUFFICIENT_STOCK(HttpStatus.CONFLICT, "Insufficient stock"),
+    ORDER_NOT_CANCELLABLE(HttpStatus.CONFLICT, "Order cannot be cancelled"),
     CONCURRENT_MODIFICATION(HttpStatus.CONFLICT, "Concurrent modification"),
+    IDEMPOTENCY_IN_PROGRESS(HttpStatus.CONFLICT, "Idempotent request in progress"),
+    IDEMPOTENCY_CONFLICT(HttpStatus.UNPROCESSABLE_ENTITY, "Idempotency conflict"),
     INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "Internal error");
 
     private final HttpStatus status;
