@@ -8,7 +8,8 @@ public record UserResponse(
         String name,
         String email,
         Role role,
-        boolean mustChangePassword) {
+        boolean mustChangePassword,
+        boolean privacyConsent) {
 
     public static UserResponse from(User user) {
         return new UserResponse(
@@ -16,6 +17,7 @@ public record UserResponse(
                 user.getName(),
                 user.getEmail(),
                 user.getRole(),
-                user.isMustChangePassword());
+                user.isMustChangePassword(),
+                user.getPrivacyConsentAt() != null);
     }
 }

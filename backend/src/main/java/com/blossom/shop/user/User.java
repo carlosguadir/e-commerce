@@ -35,6 +35,9 @@ public class User extends AuditableEntity {
     @Column(name = "locked_until")
     private Instant lockedUntil;
 
+    @Column(name = "privacy_consent_at")
+    private Instant privacyConsentAt;
+
     public String getName() {
         return name;
     }
@@ -89,5 +92,13 @@ public class User extends AuditableEntity {
 
     public void setLockedUntil(Instant lockedUntil) {
         this.lockedUntil = lockedUntil;
+    }
+
+    public Instant getPrivacyConsentAt() {
+        return privacyConsentAt;
+    }
+
+    public void setPrivacyConsentAt(Instant privacyConsentAt) {
+        this.privacyConsentAt = privacyConsentAt;
     }
 }

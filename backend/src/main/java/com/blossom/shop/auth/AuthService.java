@@ -68,6 +68,9 @@ public class AuthService {
         user.setRole(Role.USER);
         user.setMustChangePassword(false);
         user.setFailedLoginAttempts(0);
+        if (Boolean.TRUE.equals(request.acceptedPrivacyPolicy())) {
+            user.setPrivacyConsentAt(Instant.now(clock));
+        }
         userRepository.save(user);
 
         return issueTokens(user);
@@ -127,6 +130,14 @@ public class AuthService {
 
     public UserResponse me(Long userId) {
         return UserResponse.from(findUser(userId));
+    }
+
+    @Transactional
+    public UserResponse updatePrivacyConsent(Long userId, boolean accepted) {
+        User user = findUser(userId);
+        user.setPrivacyConsentAt(accepted ? Instant.now(clock) : null);
+        userRepository.save(user);
+        return UserResponse.from(user);
     }
 
     @Transactional

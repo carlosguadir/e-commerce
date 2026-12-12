@@ -1,8 +1,8 @@
 -- Local/QA only. Passwords: Admin12345! and User12345! (BCrypt cost 12).
-INSERT INTO users (name, email, password_hash, role, must_change_password, failed_login_attempts, created_at, updated_at)
+INSERT INTO users (name, email, password_hash, role, must_change_password, failed_login_attempts, privacy_consent_at, created_at, updated_at)
 VALUES
-    ('Blossom Admin', 'admin@blossom.local', '$2a$12$8moamuPax8NCtBgd8NkYdOvXqIytGsThUyyVqK5p3v1ORPPJZ6yDy', 'ADMIN', FALSE, 0, NOW(), NOW()),
-    ('Demo User', 'user@blossom.local', '$2a$12$hbru3b3M.jOruv8AsI1.qONqzRpQAnPKOLSnYMg.bvIQJNAEopEdm', 'USER', FALSE, 0, NOW(), NOW())
+    ('Blossom Admin', 'admin@blossom.local', '$2a$12$8moamuPax8NCtBgd8NkYdOvXqIytGsThUyyVqK5p3v1ORPPJZ6yDy', 'ADMIN', FALSE, 0, NOW(), NOW(), NOW()),
+    ('Demo User', 'user@blossom.local', '$2a$12$hbru3b3M.jOruv8AsI1.qONqzRpQAnPKOLSnYMg.bvIQJNAEopEdm', 'USER', FALSE, 0, NOW(), NOW(), NOW())
 ON CONFLICT DO NOTHING;
 
 DO $$

@@ -30,6 +30,7 @@ public class PasswordChangeRequiredFilter extends OncePerRequestFilter {
             "/api/auth/me",
             "/api/auth/refresh",
             "/api/auth/change-password",
+            "/api/auth/privacy-consent",
             "/api/auth/logout");
 
     private final ApiProblemFactory problems;

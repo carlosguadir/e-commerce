@@ -3,6 +3,7 @@ package com.blossom.shop.auth;
 import com.blossom.shop.auth.dto.AuthResponse;
 import com.blossom.shop.auth.dto.ChangePasswordRequest;
 import com.blossom.shop.auth.dto.LoginRequest;
+import com.blossom.shop.auth.dto.PrivacyConsentRequest;
 import com.blossom.shop.auth.dto.RegisterRequest;
 import com.blossom.shop.auth.dto.UserResponse;
 import com.blossom.shop.shared.error.ApiException;
@@ -20,6 +21,7 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.CookieValue;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -87,6 +89,13 @@ public class AuthController {
     @GetMapping("/me")
     public UserResponse me(@AuthenticationPrincipal Jwt jwt) {
         return authService.me(userId(jwt));
+    }
+
+    @PutMapping("/privacy-consent")
+    public UserResponse updatePrivacyConsent(
+            @AuthenticationPrincipal Jwt jwt,
+            @Valid @RequestBody PrivacyConsentRequest request) {
+        return authService.updatePrivacyConsent(userId(jwt), request.accepted());
     }
 
     @PostMapping("/change-password")
