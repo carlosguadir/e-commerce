@@ -7,6 +7,9 @@ ON CONFLICT DO NOTHING;
 
 DO $$
 BEGIN
+    -- Serialize concurrent seed runs (for example, two Lambda cold starts).
+    PERFORM pg_advisory_xact_lock(734221);
+
     IF NOT EXISTS (SELECT 1 FROM products) THEN
         INSERT INTO products (type, name, description, price, stock, category, image_url, active, weight_kg, download_url, version, created_at, updated_at)
         VALUES
