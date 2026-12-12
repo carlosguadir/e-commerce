@@ -132,7 +132,7 @@ describe('ProductsPage', () => {
     fireEvent.change(screen.getByLabelText('Search products'), {
       target: { value: 'Keyboard' },
     });
-    fireEvent.click(screen.getByRole('button', { name: 'Clear', exact: true }));
+    fireEvent.click(screen.getByRole('button', { name: 'Clear' }));
 
     await new Promise((resolve) => setTimeout(resolve, 450));
 
