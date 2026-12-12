@@ -3,6 +3,7 @@ import { Route, Routes } from 'react-router-dom';
 import ProtectedRoute from './features/auth/ProtectedRoute';
 import Layout from './shared/components/Layout';
 
+const AccountPage = lazy(() => import('./pages/AccountPage'));
 const CartPage = lazy(() => import('./pages/CartPage'));
 const ChangePasswordPage = lazy(() => import('./pages/ChangePasswordPage'));
 const HomePage = lazy(() => import('./pages/HomePage'));
@@ -24,6 +25,7 @@ export default function App() {
         <Route path="products/:id" element={<ProductPage />} />
         <Route path="cart" element={<CartPage />} />
         <Route element={<ProtectedRoute />}>
+          <Route path="account" element={<AccountPage />} />
           <Route path="orders" element={<OrdersPage />} />
           <Route path="change-password" element={<ChangePasswordPage />} />
         </Route>

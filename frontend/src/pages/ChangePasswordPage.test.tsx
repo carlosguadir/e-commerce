@@ -13,6 +13,7 @@ const flaggedUser: Partial<AuthState> = {
     email: 'ada@example.com',
     role: 'USER',
     mustChangePassword: true,
+    privacyConsent: false,
   },
 };
 

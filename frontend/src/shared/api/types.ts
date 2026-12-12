@@ -8,6 +8,7 @@ export interface User {
   email: string;
   role: Role;
   mustChangePassword: boolean;
+  privacyConsent: boolean;
 }
 
 export interface AuthResponse {

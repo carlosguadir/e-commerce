@@ -9,6 +9,7 @@ const user = {
   email: 'ada@example.com',
   role: 'USER' as const,
   mustChangePassword: false,
+    privacyConsent: false,
 };
 
 describe('ProtectedRoute', () => {

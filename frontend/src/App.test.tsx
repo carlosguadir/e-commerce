@@ -13,6 +13,7 @@ const authenticated: Partial<AuthState> = {
     email: 'ada@example.com',
     role: 'USER',
     mustChangePassword: false,
+    privacyConsent: false,
   },
 };
 

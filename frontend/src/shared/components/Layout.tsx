@@ -54,6 +54,9 @@ export default function Layout() {
           {status === 'authenticated' && user ? (
             <>
               <Typography sx={{ mr: 2 }}>{user.name}</Typography>
+              <Button color="inherit" onClick={() => navigate('/account')}>
+                Account
+              </Button>
               <Button color="inherit" onClick={handleLogout} disabled={isLoading}>
                 Logout
               </Button>

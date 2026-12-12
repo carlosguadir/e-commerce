@@ -31,6 +31,9 @@ export const authApi = createApi({
     changePassword: builder.mutation<void, ChangePasswordRequest>({
       query: (body) => ({ url: '/auth/change-password', method: 'POST', body }),
     }),
+    updatePrivacyConsent: builder.mutation<User, { accepted: boolean }>({
+      query: (body) => ({ url: '/auth/privacy-consent', method: 'PUT', body }),
+    }),
   }),
 });
 
@@ -41,4 +44,5 @@ export const {
   useMeQuery,
   useLogoutMutation,
   useChangePasswordMutation,
+  useUpdatePrivacyConsentMutation,
 } = authApi;

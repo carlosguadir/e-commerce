@@ -14,6 +14,7 @@ const authResponse = {
     email: 'ada@example.com',
     role: 'USER',
     mustChangePassword: false,
+    privacyConsent: false,
   },
 };
 
