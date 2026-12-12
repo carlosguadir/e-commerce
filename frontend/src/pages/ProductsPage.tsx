@@ -6,7 +6,7 @@ import {
   Stack,
   Typography,
 } from '@mui/material';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import ProductCard from '../features/products/ProductCard';
 import ProductFilters from '../features/products/ProductFilters';
@@ -25,6 +25,19 @@ export default function ProductsPage() {
   const urlName = searchParams.get('name') ?? '';
   const [nameInput, setNameInput] = useState(urlName);
   const debouncedName = useDebounce(nameInput, 300);
+  const pendingParams = useRef<URLSearchParams | null>(null);
+
+  useEffect(() => {
+    pendingParams.current = null;
+  }, [searchParams]);
+
+  const latestParams = () =>
+    new URLSearchParams(pendingParams.current ?? searchParams);
+
+  const commitParams = (next: URLSearchParams) => {
+    pendingParams.current = next;
+    setSearchParams(next, { replace: true });
+  };
 
   const page = Number.parseInt(searchParams.get('page') ?? '0', 10) || 0;
   const category = searchParams.get('category') ?? '';
@@ -42,14 +55,14 @@ export default function ProductsPage() {
     if (debouncedName === urlName) {
       return;
     }
-    const next = new URLSearchParams(searchParams);
+    const next = latestParams();
     if (debouncedName) {
       next.set('name', debouncedName);
     } else {
       next.delete('name');
     }
     next.set('page', '0');
-    setSearchParams(next, { replace: true });
+    commitParams(next);
   }, [debouncedName]);
 
   const query: ProductListParams = { page, size: PAGE_SIZE, sort };
@@ -70,7 +83,7 @@ export default function ProductsPage() {
   const { data: categories = [] } = useGetCategoriesQuery();
 
   const updateParam = (key: string, value: string) => {
-    const next = new URLSearchParams(searchParams);
+    const next = latestParams();
     if (value) {
       next.set(key, value);
     } else {
@@ -79,12 +92,12 @@ export default function ProductsPage() {
     if (key !== 'page') {
       next.set('page', '0');
     }
-    setSearchParams(next, { replace: true });
+    commitParams(next);
   };
 
   const clearFilters = () => {
     setNameInput('');
-    setSearchParams(new URLSearchParams(), { replace: true });
+    commitParams(new URLSearchParams());
   };
 
   return (
