@@ -6,7 +6,6 @@ import Layout from './shared/components/Layout';
 const AccountPage = lazy(() => import('./pages/AccountPage'));
 const CartPage = lazy(() => import('./pages/CartPage'));
 const ChangePasswordPage = lazy(() => import('./pages/ChangePasswordPage'));
-const HomePage = lazy(() => import('./pages/HomePage'));
 const LoginPage = lazy(() => import('./pages/LoginPage'));
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage'));
 const OrdersPage = lazy(() => import('./pages/OrdersPage'));
@@ -19,7 +18,7 @@ export default function App() {
   return (
     <Routes>
       <Route element={<Layout />}>
-        <Route index element={<HomePage />} />
+        <Route index element={<ProductsPage />} />
         <Route path="login" element={<LoginPage />} />
         <Route path="register" element={<RegisterPage />} />
         <Route path="products" element={<ProductsPage />} />

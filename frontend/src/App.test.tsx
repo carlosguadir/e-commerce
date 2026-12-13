@@ -21,7 +21,7 @@ describe('App', () => {
   it('renders the application shell', async () => {
     renderWithProviders(<App />, { auth: authenticated });
     expect(
-      await screen.findByRole('heading', { name: 'Blossom Shop' }),
+      await screen.findByRole('heading', { name: 'Products' }),
     ).toBeInTheDocument();
   });
 });
