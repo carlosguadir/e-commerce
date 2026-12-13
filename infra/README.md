@@ -170,6 +170,6 @@ Protect the `prod` GitHub environment with required reviewers.
 - **Domain/TLS, budgets, RPO/RTO, privacy and Mixpanel** are pending §13
   decisions; the stack uses the CloudFront default certificate when no domain
   is supplied.
-- **Scheduled jobs:** idempotency cleanup still uses `@Scheduled` locally;
-  replace it with EventBridge Scheduler when the Lambda compute module is
-  deployed (see `docs/architecture.md` §2.2).
+- **Scheduled jobs:** idempotency and expired-refresh-token cleanup still use
+  `@Scheduled` locally; replace them with EventBridge Scheduler when the Lambda
+  compute module is deployed (see `docs/architecture.md` §2.2).

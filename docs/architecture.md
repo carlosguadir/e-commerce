@@ -81,7 +81,7 @@ flowchart TB
 - **Conexiones:** HikariCP con 1–2 conexiones por instancia y *reserved concurrency* calculada contra `max_connections`.
 - **Secretos y red:** Lambda en VPC; Secrets Manager por VPC endpoint (costo fijo por AZ) o carga en cold start con caché (se compara en el ADR-001).
 - **Migraciones:** objetivo: Lambda migradora invocada por el pipeline antes de publicar; cambios *expand/contract*. La implementación inicial de `infra/` deja que Flyway corra al arrancar la Lambda; el migrador separado sigue pendiente.
-- **Jobs programados (pendiente):** `@Scheduled` solo se usa en local/QA con contenedores permanentes. En Lambda, la limpieza de `idempotency_keys` debe ejecutarse desde **EventBridge Scheduler** hacia una Lambda de limpieza dedicada (o un endpoint interno autenticado con IAM), nunca confiando en el scheduler del runtime. Requiere extraer `IdempotencyCleanupService`, dejar el scheduler in-process desactivado en Lambda (`APP_SCHEDULING_ENABLED=false` ya configurado en Terraform) y añadir regla EventBridge, IAM de mínimo privilegio, alarma y DLQ.
+- **Jobs programados (pendiente):** `@Scheduled` solo se usa en local/QA con contenedores permanentes. En Lambda, la limpieza de `idempotency_keys` y `refresh_tokens` debe ejecutarse desde **EventBridge Scheduler** hacia una Lambda de limpieza dedicada (o un endpoint interno autenticado con IAM), nunca confiando en el scheduler del runtime. Requiere extraer la lógica de limpieza a servicios invocables, dejar el scheduler in-process desactivado en Lambda (`APP_SCHEDULING_ENABLED=false` ya configurado en Terraform) y añadir regla EventBridge, IAM de mínimo privilegio, alarma y DLQ.
 - **Observabilidad:** logs JSON con `correlationId` (ver `operations.md`), trazas en CloudWatch (X-Ray/ADOT), **monitoreo en Datadog** (métricas, SLOs, monitores) y **analítica de producto en Mixpanel**; alarmas (5xx, throttles, p95, conexiones, CPU RDS, fallos de migración).
 - **IaC:** Terraform con módulos `network`, `database`, `compute`, `edge`, `iam-oidc`, `observability`; estado remoto en S3 cifrado y versionado con bloqueo (S3 nativo o DynamoDB), creado por `infra/bootstrap` (bucket y tabla con `prevent_destroy`, fuera del ciclo de vida normal).
 - **Entornos:** QA y Prod aislados en cuentas separadas, con nombres y etiquetas por entorno.
@@ -110,7 +110,7 @@ flowchart TB
 - [ ] Sin secretos en repo, artefactos ni variables de pipeline en texto plano.
 - [ ] Spikes de SnapStart/Hikari, RDS Proxy y `pg_trgm` documentados con resultados medidos (SnapStart aplica solo si se migra del contenedor al zip).
 - [ ] Prueba de carga básica en QA (cold starts, conexiones, throttling).
-- [ ] Limpieza de idempotencia programada con EventBridge Scheduler (no `@Scheduled` en Lambda), con alarma y DLQ.
+- [ ] Limpieza de idempotencia y refresh tokens programada con EventBridge Scheduler (no `@Scheduled` en Lambda), con alarma y DLQ.
 - [ ] Migrador Lambda separado (Flyway fuera del arranque de la API) y secretos JWT/DB cargados en runtime desde Secrets Manager.
 - [ ] Estimación de costos QA/Prod aprobada.
 
