@@ -70,6 +70,8 @@ flowchart TB
   ECR[("ECR<br/>imagen OCI (Podman)<br/>siempre construida")] -.-> FUTURO["Futuro: ECS Fargate / EKS"]
 ```
 
+Versión renderizada: [PNG](diagrams/blossom-aws-architecture.png) · [PNG oscuro](diagrams/blossom-aws-architecture-dark.png) · [HTML autocontenido](diagrams/blossom-aws-architecture.html)
+
 ### 2.2 Decisiones
 
 - **Frontend:** S3 privado + CloudFront (OAC). `/api/*` va a API Gateway como segundo origen: mismo dominio, sin CORS en Prod y cookies first-party.
