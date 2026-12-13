@@ -38,6 +38,30 @@ describe('auth schemas', () => {
     });
     expect(result.success).toBe(false);
   });
+
+  it('requires accepting the privacy policy', () => {
+    const registration = {
+      name: 'Ada Lovelace',
+      email: 'ada@example.com',
+      password: 'correct-horse',
+      confirmPassword: 'correct-horse',
+    };
+
+    expect(
+      registerSchema.safeParse({ ...registration, acceptedPrivacyPolicy: true }).success,
+    ).toBe(true);
+
+    const rejected = registerSchema.safeParse({
+      ...registration,
+      acceptedPrivacyPolicy: false,
+    });
+    expect(rejected.success).toBe(false);
+    if (!rejected.success) {
+      expect(rejected.error.issues[0].message).toBe(
+        'You must accept the privacy policy',
+      );
+    }
+  });
 });
 
 describe('safeReturnTo', () => {

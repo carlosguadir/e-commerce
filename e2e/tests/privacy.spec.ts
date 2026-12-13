@@ -2,6 +2,14 @@ import { expect, test } from '@playwright/test';
 import { bearer, registerUser } from './support/api';
 import { uniqueUser } from './support/users';
 
+test('shows the placeholder privacy policy from the register form', async ({ page }) => {
+  await page.goto('/register');
+  await page.getByRole('link', { name: 'privacy policy' }).click();
+
+  await expect(page).toHaveURL(/\/privacy-policy$/);
+  await expect(page.getByRole('heading', { name: 'Privacy Policy' })).toBeVisible();
+});
+
 test('stores, revokes and restores privacy consent', async ({ request }) => {
   const user = uniqueUser('privacy');
   const token = await registerUser(request, user);
