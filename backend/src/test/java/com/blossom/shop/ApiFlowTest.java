@@ -1,5 +1,8 @@
 package com.blossom.shop;
 
+import com.blossom.shop.auth.RefreshToken;
+import com.blossom.shop.auth.RefreshTokenCleanupJob;
+import com.blossom.shop.auth.RefreshTokenRepository;
 import com.blossom.shop.support.TestJwtKeys;
 import com.blossom.shop.user.Role;
 import com.blossom.shop.user.User;
@@ -24,6 +27,7 @@ import org.springframework.test.web.servlet.MvcResult;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.utility.DockerImageName;
 
+import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -80,6 +84,10 @@ class ApiFlowTest {
     private UserRepository userRepository;
     @Autowired
     private PasswordEncoder passwordEncoder;
+    @Autowired
+    private RefreshTokenRepository refreshTokenRepository;
+    @Autowired
+    private RefreshTokenCleanupJob refreshTokenCleanupJob;
 
     @BeforeEach
     void resetDatabase() {
@@ -581,6 +589,39 @@ class ApiFlowTest {
                 .andExpect(jsonPath("$.keys[0].kid").value("test-kid"))
                 .andExpect(jsonPath("$.keys[0].kty").value("RSA"))
                 .andExpect(jsonPath("$.keys[0].d").doesNotExist());
+    }
+
+    @Test
+    void purgesOnlyExpiredRefreshTokens() {
+        User user = new User();
+        user.setName("Cleanup User");
+        user.setEmail("cleanup@example.com");
+        user.setPasswordHash(passwordEncoder.encode(PASSWORD));
+        user.setRole(Role.USER);
+        userRepository.save(user);
+
+        Instant now = Instant.now();
+        RefreshToken expired = refreshToken(user, "a".repeat(64), now.minusSeconds(60));
+        expired.setRevokedAt(now.minusSeconds(30));
+        refreshTokenRepository.save(expired);
+        refreshTokenRepository.save(
+                refreshToken(user, "b".repeat(64), now.plusSeconds(3600)));
+
+        refreshTokenCleanupJob.deleteExpiredTokens();
+
+        assertThat(refreshTokenRepository.findAll())
+                .singleElement()
+                .extracting(RefreshToken::getTokenHash)
+                .isEqualTo("b".repeat(64));
+    }
+
+    private RefreshToken refreshToken(User user, String hash, Instant expiresAt) {
+        RefreshToken token = new RefreshToken();
+        token.setUser(user);
+        token.setFamilyId(UUID.randomUUID());
+        token.setTokenHash(hash);
+        token.setExpiresAt(expiresAt);
+        return token;
     }
 
     private MvcResult register(String email) throws Exception {
