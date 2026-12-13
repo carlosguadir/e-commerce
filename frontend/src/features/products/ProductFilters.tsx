@@ -30,10 +30,10 @@ export default function ProductFilters({
   onClear,
 }: ProductFiltersProps) {
   return (
-    <Paper sx={{ p: 2 }}>
+    <Paper sx={{ p: { xs: 1.5, sm: 2 } }}>
       <Stack
-        direction={{ xs: 'column', md: 'row' }}
-        spacing={2}
+        direction="row"
+        spacing={{ xs: 1.5, sm: 2 }}
         useFlexGap
         flexWrap="wrap"
       >
@@ -41,14 +41,14 @@ export default function ProductFilters({
           label="Search products"
           value={name}
           onChange={(event) => onNameChange(event.target.value)}
-          sx={{ flex: '2 1 220px' }}
+          sx={{ flex: { xs: '1 1 100%', sm: '2 1 220px' } }}
         />
         <TextField
           select
           label="Category"
           value={category}
           onChange={(event) => onCategoryChange(event.target.value)}
-          sx={{ flex: '1 1 160px' }}
+          sx={{ flex: { xs: '1 1 140px', sm: '1 1 160px' } }}
         >
           <MenuItem value="">All categories</MenuItem>
           {categories.map((item) => (
@@ -58,32 +58,34 @@ export default function ProductFilters({
           ))}
         </TextField>
         <TextField
-          label="Min price"
-          type="number"
-          value={minPrice}
-          onChange={(event) => onMinPriceChange(event.target.value)}
-          sx={{ flex: '1 1 120px' }}
-        />
-        <TextField
-          label="Max price"
-          type="number"
-          value={maxPrice}
-          onChange={(event) => onMaxPriceChange(event.target.value)}
-          sx={{ flex: '1 1 120px' }}
-        />
-        <TextField
           select
           label="Sort"
           value={sort}
           onChange={(event) => onSortChange(event.target.value)}
-          sx={{ flex: '1 1 160px' }}
+          sx={{ flex: { xs: '1 1 140px', sm: '1 1 160px' } }}
         >
           <MenuItem value="name">Name A-Z</MenuItem>
           <MenuItem value="-price">Price high to low</MenuItem>
           <MenuItem value="price">Price low to high</MenuItem>
           <MenuItem value="-createdAt">Newest</MenuItem>
         </TextField>
-        <Button onClick={onClear}>Clear</Button>
+        <TextField
+          label="Min price"
+          type="number"
+          value={minPrice}
+          onChange={(event) => onMinPriceChange(event.target.value)}
+          sx={{ flex: { xs: '1 1 100px', sm: '1 1 120px' } }}
+        />
+        <TextField
+          label="Max price"
+          type="number"
+          value={maxPrice}
+          onChange={(event) => onMaxPriceChange(event.target.value)}
+          sx={{ flex: { xs: '1 1 100px', sm: '1 1 120px' } }}
+        />
+        <Button sx={{ alignSelf: 'center', ml: 'auto' }} onClick={onClear}>
+          Clear
+        </Button>
       </Stack>
     </Paper>
   );
