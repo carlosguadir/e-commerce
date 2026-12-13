@@ -102,6 +102,20 @@ cd backend
 ./mvnw spring-boot:run
 ```
 
+Containerized hot reload (both apps, no image rebuilds):
+
+```bash
+podman compose down
+podman compose -f compose.dev.yaml up
+```
+
+- Frontend runs the Vite dev server on `http://localhost:5173` with HMR; edits under `frontend/` apply instantly.
+- Backend runs `mvn spring-boot:run` with DevTools in a Maven container; a watcher recompiles `backend/src` and DevTools restarts the context.
+- `m2_data` and `frontend_node_modules` are named volumes, so dependencies survive restarts; the first run downloads them.
+- The dev stack reuses the `blosson` project and `db_data` volume from `compose.yaml`, so stop the production stack first.
+- If file changes are not detected, start with `VITE_USE_POLLING=true`.
+- Override ports with `FRONTEND_PORT`, `BACKEND_PORT` or `DB_PORT`.
+
 ## Tests
 
 Backend (unit, repository, web integration, concurrency, architecture and coverage gate):
