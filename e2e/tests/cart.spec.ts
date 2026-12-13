@@ -14,7 +14,7 @@ test('opens a product, adds it to the cart and removes it', async ({ page }) => 
 
   await product.expectProduct('Ceramic Coffee Mug');
   await product.addToCart();
-  await expect(page.getByRole('button', { name: 'Cart (1)' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'View cart with 1 item' })).toBeVisible();
 
   await product.goToCart();
   await cart.expectItem('Ceramic Coffee Mug');

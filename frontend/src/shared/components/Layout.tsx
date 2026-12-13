@@ -40,7 +40,7 @@ function MenuIcon() {
 
 function CartIcon() {
   return (
-    <SvgIcon>
+    <SvgIcon fontSize="small">
       <path
         d="M3 4h2l2.4 10.2a2 2 0 0 0 2 1.8h7.6a2 2 0 0 0 2-1.6L21 8H6M9 20a1 1 0 1 1-2 0 1 1 0 0 1 2 0Zm10 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0Z"
         fill="none"
@@ -50,6 +50,20 @@ function CartIcon() {
         strokeWidth={1.8}
       />
     </SvgIcon>
+  );
+}
+
+function CartIconButton({ count, onClick }: { count: number; onClick: () => void }) {
+  return (
+    <IconButton
+      color="inherit"
+      aria-label={`View cart with ${count} ${count === 1 ? 'item' : 'items'}`}
+      onClick={onClick}
+    >
+      <Badge badgeContent={count} color="warning" overlap="circular">
+        <CartIcon />
+      </Badge>
+    </IconButton>
   );
 }
 
@@ -100,15 +114,7 @@ export default function Layout() {
           <Box sx={{ flexGrow: 1 }} />
 
           <Box sx={{ display: { xs: 'flex', md: 'none' }, alignItems: 'center' }}>
-            <IconButton
-              color="inherit"
-              aria-label={`Cart (${cartCount})`}
-              onClick={() => goTo('/cart')}
-            >
-              <Badge badgeContent={cartCount} color="warning">
-                <CartIcon />
-              </Badge>
-            </IconButton>
+            <CartIconButton count={cartCount} onClick={() => goTo('/cart')} />
             <IconButton
               color="inherit"
               aria-label="Open navigation menu"
@@ -124,9 +130,7 @@ export default function Layout() {
             <Button color="inherit" onClick={() => navigate('/products')}>
               Products
             </Button>
-            <Button color="inherit" onClick={() => navigate('/cart')}>
-              Cart ({cartCount})
-            </Button>
+            <CartIconButton count={cartCount} onClick={() => navigate('/cart')} />
             {status === 'authenticated' && user ? (
               <>
                 <Typography noWrap sx={{ mx: 2, maxWidth: 180 }}>
@@ -158,7 +162,7 @@ export default function Layout() {
         anchor="right"
         open={isCompact && menuOpen}
         onClose={() => setMenuOpen(false)}
-        PaperProps={{ sx: { width: 280 } }}
+        slotProps={{ paper: { sx: { width: 280 } } }}
       >
         <Box role="presentation">
           <Box sx={{ px: 2, py: 2 }}>
