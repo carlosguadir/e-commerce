@@ -2,6 +2,7 @@ package com.blossom.shop.auth;
 
 import com.blossom.shop.shared.error.ApiException;
 import com.blossom.shop.shared.error.ErrorCode;
+import com.blossom.shop.shared.security.AuditLog;
 import com.blossom.shop.shared.security.JwtProperties;
 import com.blossom.shop.user.User;
 import org.springframework.stereotype.Service;
@@ -14,7 +15,9 @@ import java.security.SecureRandom;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.Base64;
+import java.util.HashMap;
 import java.util.HexFormat;
+import java.util.Map;
 import java.util.UUID;
 
 @Service
@@ -56,6 +59,7 @@ public class RefreshTokenService {
                         ErrorCode.INVALID_REFRESH_TOKEN, "Invalid refresh token"));
 
         if (token.getRevokedAt() != null) {
+            logRefreshReuse(token);
             repository.revokeFamily(token.getFamilyId(), now);
             throw new ApiException(
                     ErrorCode.REFRESH_TOKEN_REUSED, "Refresh token reuse detected");
@@ -94,6 +98,15 @@ public class RefreshTokenService {
     @Transactional
     public void revokeAllForUser(Long userId) {
         repository.revokeAllForUser(userId, Instant.now(clock));
+    }
+
+    private void logRefreshReuse(RefreshToken token) {
+        Map<String, String> fields = new HashMap<>();
+        fields.put("familyId", token.getFamilyId().toString());
+        if (token.getUser().getId() != null) {
+            fields.put("userId", token.getUser().getId().toString());
+        }
+        AuditLog.warn("auth.refresh.reused", fields);
     }
 
     private String generateRawToken() {

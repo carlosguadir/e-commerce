@@ -6,6 +6,7 @@ import com.blossom.shop.auth.dto.RegisterRequest;
 import com.blossom.shop.auth.dto.UserResponse;
 import com.blossom.shop.shared.error.ApiException;
 import com.blossom.shop.shared.error.ErrorCode;
+import com.blossom.shop.shared.security.AuditLog;
 import com.blossom.shop.user.Role;
 import com.blossom.shop.user.User;
 import com.blossom.shop.user.UserRepository;
@@ -16,7 +17,9 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.HashMap;
 import java.util.Locale;
+import java.util.Map;
 import java.util.UUID;
 
 @Service
@@ -82,10 +85,12 @@ public class AuthService {
         User user = userRepository.findByEmailIgnoreCase(normalizeEmail(request.email())).orElse(null);
         if (user == null) {
             passwordEncoder.matches(request.password(), dummyPasswordHash);
+            logLoginFailure(null, "unknown_user", false);
             throw invalidCredentials();
         }
 
         if (user.getLockedUntil() != null && user.getLockedUntil().isAfter(now)) {
+            logLoginFailure(user.getId(), "account_locked", false);
             throw invalidCredentials();
         }
         if (user.getLockedUntil() != null) {
@@ -94,12 +99,14 @@ public class AuthService {
 
         if (!passwordEncoder.matches(request.password(), user.getPasswordHash())) {
             int attempts = user.getFailedLoginAttempts() + 1;
+            boolean lockTriggered = attempts >= MAX_FAILED_ATTEMPTS;
             user.setFailedLoginAttempts(attempts);
-            if (attempts >= MAX_FAILED_ATTEMPTS) {
+            if (lockTriggered) {
                 user.setFailedLoginAttempts(0);
                 user.setLockedUntil(now.plus(LOCK_DURATION));
             }
             userRepository.save(user);
+            logLoginFailure(user.getId(), "bad_password", lockTriggered);
             throw invalidCredentials();
         }
 
@@ -173,5 +180,17 @@ public class AuthService {
 
     private ApiException invalidCredentials() {
         return new ApiException(ErrorCode.INVALID_CREDENTIALS, "Invalid email or password");
+    }
+
+    private void logLoginFailure(Long userId, String reason, boolean lockTriggered) {
+        Map<String, String> fields = new HashMap<>();
+        fields.put("reason", reason);
+        if (userId != null) {
+            fields.put("userId", userId.toString());
+        }
+        if (lockTriggered) {
+            fields.put("lockTriggered", "true");
+        }
+        AuditLog.warn("auth.login.failed", fields);
     }
 }
