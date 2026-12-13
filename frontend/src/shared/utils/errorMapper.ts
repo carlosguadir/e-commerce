@@ -22,7 +22,3 @@ export function errorMessage(error: unknown, fallback = 'Something went wrong'):
   const problem = getProblemDetail(error);
   return problem?.detail ?? problem?.title ?? fallback;
 }
-
-export function errorReference(error: unknown): string | null {
-  return getProblemDetail(error)?.correlationId ?? null;
-}
