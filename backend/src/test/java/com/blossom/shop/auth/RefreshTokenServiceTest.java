@@ -2,15 +2,21 @@ package com.blossom.shop.auth;
 
 import com.blossom.shop.shared.error.ApiException;
 import com.blossom.shop.shared.error.ErrorCode;
+import com.blossom.shop.shared.security.AuditLog;
 import com.blossom.shop.shared.security.JwtProperties;
 import com.blossom.shop.user.Role;
 import com.blossom.shop.user.User;
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.slf4j.LoggerFactory;
 
 import java.time.Clock;
 import java.time.Duration;
@@ -39,6 +45,9 @@ class RefreshTokenServiceTest {
     private RefreshTokenService service;
     private User user;
 
+    private final Logger auditLogger = (Logger) LoggerFactory.getLogger(AuditLog.LOGGER_NAME);
+    private final ListAppender<ILoggingEvent> auditAppender = new ListAppender<>();
+
     @BeforeEach
     void setUp() {
         JwtProperties properties = new JwtProperties(
@@ -60,6 +69,14 @@ class RefreshTokenServiceTest {
         user = new User();
         user.setEmail("ada@example.com");
         user.setRole(Role.USER);
+
+        auditAppender.start();
+        auditLogger.addAppender(auditAppender);
+    }
+
+    @AfterEach
+    void detachAuditAppender() {
+        auditLogger.detachAppender(auditAppender);
     }
 
     @Test
@@ -115,6 +132,16 @@ class RefreshTokenServiceTest {
 
         verify(repository).revokeFamily(familyId, NOW);
         verify(repository, never()).save(any(RefreshToken.class));
+
+        assertThat(auditAppender.list).hasSize(1);
+        ILoggingEvent logged = auditAppender.list.get(0);
+        assertThat(logged.getFormattedMessage()).isEqualTo("auth.refresh.reused");
+        assertThat(logged.getMDCPropertyMap())
+                .containsEntry("event", "auth.refresh.reused")
+                .containsEntry("familyId", familyId.toString())
+                .doesNotContainKey("userId");
+        assertThat(logged.getMDCPropertyMap().values())
+                .noneMatch(value -> value.contains("raw-refresh-token"));
     }
 
     @Test

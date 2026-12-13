@@ -5,15 +5,21 @@ import com.blossom.shop.auth.dto.LoginRequest;
 import com.blossom.shop.auth.dto.RegisterRequest;
 import com.blossom.shop.shared.error.ApiException;
 import com.blossom.shop.shared.error.ErrorCode;
+import com.blossom.shop.shared.security.AuditLog;
 import com.blossom.shop.user.Role;
 import com.blossom.shop.user.User;
 import com.blossom.shop.user.UserRepository;
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.slf4j.LoggerFactory;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.time.Clock;
@@ -47,6 +53,9 @@ class AuthServiceTest {
 
     private AuthService service;
 
+    private final Logger auditLogger = (Logger) LoggerFactory.getLogger(AuditLog.LOGGER_NAME);
+    private final ListAppender<ILoggingEvent> auditAppender = new ListAppender<>();
+
     @BeforeEach
     void setUp() {
         service = new AuthService(
@@ -56,6 +65,13 @@ class AuthServiceTest {
                 passwordEncoder,
                 new PrivacyProperties(false),
                 Clock.fixed(NOW, ZoneOffset.UTC));
+        auditAppender.start();
+        auditLogger.addAppender(auditAppender);
+    }
+
+    @AfterEach
+    void detachAuditAppender() {
+        auditLogger.detachAppender(auditAppender);
     }
 
     @Test
@@ -112,6 +128,34 @@ class AuthServiceTest {
         assertThat(user.getFailedLoginAttempts()).isZero();
         assertThat(user.getLockedUntil()).isEqualTo(NOW.plus(Duration.ofMinutes(15)));
         verify(userRepository).save(user);
+
+        assertThat(auditAppender.list).hasSize(1);
+        ILoggingEvent logged = auditAppender.list.get(0);
+        assertThat(logged.getMDCPropertyMap())
+                .containsEntry("event", "auth.login.failed")
+                .containsEntry("reason", "bad_password")
+                .containsEntry("lockTriggered", "true")
+                .doesNotContainKey("userId");
+        assertThat(logged.getFormattedMessage())
+                .doesNotContain("bob@example.com", "wrong-password");
+    }
+
+    @Test
+    void loginLogsUnknownUserWithoutLeakingEmailOrPassword() {
+        when(userRepository.findByEmailIgnoreCase("ghost@example.com")).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.login(new LoginRequest("ghost@example.com", "wrong-password")))
+                .isInstanceOfSatisfying(ApiException.class, exception ->
+                        assertThat(exception.getCode()).isEqualTo(ErrorCode.INVALID_CREDENTIALS));
+
+        assertThat(auditAppender.list).hasSize(1);
+        ILoggingEvent logged = auditAppender.list.get(0);
+        assertThat(logged.getMDCPropertyMap())
+                .containsEntry("event", "auth.login.failed")
+                .containsEntry("reason", "unknown_user")
+                .doesNotContainKey("userId");
+        assertThat(logged.getFormattedMessage())
+                .doesNotContain("ghost@example.com", "wrong-password");
     }
 
     @Test
@@ -125,6 +169,11 @@ class AuthServiceTest {
                         assertThat(exception.getCode()).isEqualTo(ErrorCode.INVALID_CREDENTIALS));
 
         verify(passwordEncoder, never()).matches(anyString(), anyString());
+
+        assertThat(auditAppender.list).hasSize(1);
+        assertThat(auditAppender.list.get(0).getMDCPropertyMap())
+                .containsEntry("event", "auth.login.failed")
+                .containsEntry("reason", "account_locked");
     }
 
     @Test
