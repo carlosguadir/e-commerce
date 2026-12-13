@@ -113,7 +113,7 @@ resource "aws_cloudfront_response_headers_policy" "static" {
 
   security_headers_config {
     content_security_policy {
-      content_security_policy = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+      content_security_policy = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self' https://api-js.mixpanel.com https://api.mixpanel.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
       override                = true
     }
 

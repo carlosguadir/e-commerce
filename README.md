@@ -82,6 +82,8 @@ All errors are RFC 7807 `ProblemDetail` documents with `code`, `correlationId` a
 | `REFRESH_COOKIE_SECURE` | `false` locally | Must be `true` behind HTTPS |
 | `CORS_ALLOWED_ORIGINS` | `http://localhost:5173` | Allowed browser origins |
 | `REQUIRE_PRIVACY_CONSENT` | `false` | Requires the registration checkbox |
+| `VITE_ANALYTICS_ENABLED` | unset (disabled) | Build-time flag that enables Mixpanel |
+| `VITE_MIXPANEL_TOKEN` | unset | Build-time Mixpanel project token; supply via CI secret |
 
 Never commit real secrets, `.env` files or PEM keys. QA/Prod secrets belong in AWS Secrets Manager.
 
@@ -185,7 +187,8 @@ npm run demo:collect
 - Product catalog with physical/digital inheritance, 15 local seed products, name/category/price filters, sorting, pagination, categories and admin CRUD
 - Orders API with `Idempotency-Key` replay/conflict semantics, atomic stock reservation, server-side totals, order history and cancellation with stock release
 - Swagger UI with Bearer authentication for local/QA
-- Frontend: login/register, change password, account and privacy-consent settings, product catalog, cart, idempotent checkout, order history and cancellation, silent session restore, global error boundary, and correlation references on API errors
+- Frontend: login/register, change password, account and privacy-consent settings, product catalog, cart, idempotent checkout, order history and cancellation, silent session restore, global error boundary, and a correlation id on every API call
+- Mixpanel analytics behind explicit privacy consent: typed events (`product_viewed`, `add_to_cart`, `checkout_started`, `order_placed`, `order_cancelled`), no PII, SDK disabled without consent and in CI/E2E (no token)
 - Hardening: one-line JSON access logs with `correlationId`/`userId`, CSP and security headers, forced password change, revocable privacy consent, ESLint (including `react/no-danger`), ArchUnit module boundaries, JaCoCo line-coverage gate at 80%, and JWT key rotation through the JWKS endpoint
 
 ## Observability and key rotation

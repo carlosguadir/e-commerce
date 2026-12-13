@@ -73,6 +73,9 @@ jobs:
 
       - name: Build frontend
         working-directory: frontend
+        env:
+          VITE_ANALYTICS_ENABLED: ${{ vars.VITE_ANALYTICS_ENABLED }}
+          VITE_MIXPANEL_TOKEN: ${{ secrets.VITE_MIXPANEL_TOKEN }}
         run: |
           npm ci
           npm run build

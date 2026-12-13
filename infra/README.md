@@ -129,11 +129,13 @@ in the challenge environment.
 | `OIDC_PROVIDER_ARN` | existing GitHub OIDC provider ARN |
 | `DOMAIN_NAME`, `ACM_CERTIFICATE_ARN` | optional custom domain |
 | `ALARM_EMAIL` | optional alarm email |
+| `VITE_ANALYTICS_ENABLED` | optional `true` to build Mixpanel into the SPA |
 
 Environment secrets:
 
 - `JWT_PRIVATE_KEY_PEM`
 - `JWT_PUBLIC_KEY_PEM`
+- `VITE_MIXPANEL_TOKEN` (optional; required when analytics is enabled)
 
 The workflow builds the jar/frontend, ensures the ECR repository, builds and
 pushes the Lambda image with Podman, applies Terraform, then applies again with
