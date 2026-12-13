@@ -10,13 +10,15 @@ import {
   List,
   ListItemButton,
   ListItemText,
+  Menu,
+  MenuItem,
   SvgIcon,
   Toolbar,
   Typography,
   useMediaQuery,
   useTheme,
 } from '@mui/material';
-import { Suspense, useState } from 'react';
+import { Suspense, useState, type MouseEvent } from 'react';
 import { Outlet, useNavigate } from 'react-router-dom';
 import { useAppDispatch, useAppSelector } from '../../app/hooks';
 import { useLogoutMutation } from '../../features/auth/authApi';
@@ -53,6 +55,21 @@ function CartIcon() {
   );
 }
 
+function ArrowDropDownIcon() {
+  return (
+    <SvgIcon fontSize="small">
+      <path
+        d="M7 10l5 5 5-5"
+        fill="none"
+        stroke="currentColor"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth={2}
+      />
+    </SvgIcon>
+  );
+}
+
 function CartIconButton({ count, onClick }: { count: number; onClick: () => void }) {
   return (
     <IconButton
@@ -73,6 +90,8 @@ export default function Layout() {
   const theme = useTheme();
   const isCompact = useMediaQuery(theme.breakpoints.down('md'));
   const [menuOpen, setMenuOpen] = useState(false);
+  const [accountMenuAnchor, setAccountMenuAnchor] = useState<HTMLElement | null>(null);
+  const accountMenuOpen = Boolean(accountMenuAnchor);
   const { status, user } = useAppSelector((state) => state.auth);
   const cartCount = useAppSelector(selectCartCount);
   const [logout, { isLoading }] = useLogoutMutation();
@@ -90,12 +109,22 @@ export default function Layout() {
 
   const goTo = (path: string) => {
     setMenuOpen(false);
+    setAccountMenuAnchor(null);
     navigate(path);
   };
 
   const logoutFromMenu = async () => {
     setMenuOpen(false);
+    setAccountMenuAnchor(null);
     await handleLogout();
+  };
+
+  const openAccountMenu = (event: MouseEvent<HTMLElement>) => {
+    setAccountMenuAnchor(event.currentTarget);
+  };
+
+  const closeAccountMenu = () => {
+    setAccountMenuAnchor(null);
   };
 
   return (
@@ -133,15 +162,41 @@ export default function Layout() {
             <CartIconButton count={cartCount} onClick={() => navigate('/cart')} />
             {status === 'authenticated' && user ? (
               <>
-                <Typography noWrap sx={{ mx: 2, maxWidth: 180 }}>
-                  {user.name}
-                </Typography>
-                <Button color="inherit" onClick={() => navigate('/account')}>
-                  Account
+                <Button
+                  color="inherit"
+                  id="account-menu-button"
+                  aria-haspopup="menu"
+                  aria-controls={accountMenuOpen ? 'account-menu' : undefined}
+                  aria-expanded={accountMenuOpen}
+                  onClick={openAccountMenu}
+                  endIcon={<ArrowDropDownIcon />}
+                >
+                  <Box
+                    component="span"
+                    sx={{
+                      maxWidth: 180,
+                      overflow: 'hidden',
+                      textOverflow: 'ellipsis',
+                      whiteSpace: 'nowrap',
+                    }}
+                  >
+                    {user.name}
+                  </Box>
                 </Button>
-                <Button color="inherit" onClick={handleLogout} disabled={isLoading}>
-                  Logout
-                </Button>
+                <Menu
+                  id="account-menu"
+                  anchorEl={accountMenuAnchor}
+                  open={accountMenuOpen}
+                  onClose={closeAccountMenu}
+                  anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+                  transformOrigin={{ vertical: 'top', horizontal: 'right' }}
+                  slotProps={{ list: { 'aria-labelledby': 'account-menu-button' } }}
+                >
+                  <MenuItem onClick={() => goTo('/account')}>Account</MenuItem>
+                  <MenuItem onClick={logoutFromMenu} disabled={isLoading}>
+                    Logout
+                  </MenuItem>
+                </Menu>
               </>
             ) : (
               <Button color="inherit" onClick={() => navigate('/login')}>
