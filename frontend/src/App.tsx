@@ -2,6 +2,7 @@ import { lazy } from 'react';
 import { Route, Routes } from 'react-router-dom';
 import ProtectedRoute from './features/auth/ProtectedRoute';
 import Layout from './shared/components/Layout';
+import AnalyticsSync from './shared/analytics/AnalyticsSync';
 
 const AccountPage = lazy(() => import('./pages/AccountPage'));
 const CartPage = lazy(() => import('./pages/CartPage'));
@@ -16,7 +17,9 @@ const RegisterPage = lazy(() => import('./pages/RegisterPage'));
 
 export default function App() {
   return (
-    <Routes>
+    <>
+      <AnalyticsSync />
+      <Routes>
       <Route element={<Layout />}>
         <Route index element={<ProductsPage />} />
         <Route path="login" element={<LoginPage />} />
@@ -33,5 +36,6 @@ export default function App() {
         <Route path="*" element={<NotFoundPage />} />
       </Route>
     </Routes>
+    </>
   );
 }

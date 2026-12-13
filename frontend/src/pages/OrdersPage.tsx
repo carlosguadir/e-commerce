@@ -14,6 +14,7 @@ import {
   useCancelOrderMutation,
   useGetMyOrdersQuery,
 } from '../features/orders/ordersApi';
+import { track } from '../shared/analytics/analytics';
 import ErrorState from '../shared/components/ErrorState';
 import PageLoader from '../shared/components/PageLoader';
 import { formatMoney } from '../shared/utils/money';
@@ -42,6 +43,7 @@ export default function OrdersPage() {
     setCancelError(null);
     try {
       await cancelOrder(orderId).unwrap();
+      track({ name: 'order_cancelled', properties: { orderId } });
     } catch (cancelFailure) {
       setCancelError(cancelFailure);
     }

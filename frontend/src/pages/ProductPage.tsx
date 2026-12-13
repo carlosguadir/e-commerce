@@ -8,11 +8,12 @@ import {
   Stack,
   Typography,
 } from '@mui/material';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useAppDispatch } from '../app/hooks';
 import { addItem } from '../features/cart/cartSlice';
 import { useGetProductQuery } from '../features/products/productsApi';
+import { track } from '../shared/analytics/analytics';
 import ErrorState from '../shared/components/ErrorState';
 import PageLoader from '../shared/components/PageLoader';
 import { formatMoney } from '../shared/utils/money';
@@ -22,12 +23,28 @@ export default function ProductPage() {
   const navigate = useNavigate();
   const dispatch = useAppDispatch();
   const [added, setAdded] = useState(false);
+  const trackedProductId = useRef<number | null>(null);
   const productId = Number(id);
   const skip = Number.isNaN(productId);
   const { data: product, isLoading, isError, error, refetch } = useGetProductQuery(
     productId,
     { skip },
   );
+
+  useEffect(() => {
+    if (product && trackedProductId.current !== product.id) {
+      trackedProductId.current = product.id;
+      track({
+        name: 'product_viewed',
+        properties: {
+          productId: product.id,
+          category: product.category,
+          type: product.type,
+          price: product.price,
+        },
+      });
+    }
+  }, [product]);
 
   if (skip) {
     return <Typography component="h1" variant="h4">Product not found</Typography>;
@@ -115,6 +132,10 @@ export default function ProductPage() {
                     }),
                   );
                   setAdded(true);
+                  track({
+                    name: 'add_to_cart',
+                    properties: { productId: product.id, quantity: 1 },
+                  });
                 }}
               >
                 {added ? 'Added to cart' : 'Add to cart'}

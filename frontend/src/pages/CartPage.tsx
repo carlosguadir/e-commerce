@@ -16,6 +16,7 @@ import {
   updateQuantity,
 } from '../features/cart/cartSlice';
 import { useCreateOrderMutation } from '../features/orders/ordersApi';
+import { track } from '../shared/analytics/analytics';
 import ErrorState from '../shared/components/ErrorState';
 import { getProblemDetail } from '../shared/utils/errorMapper';
 import { formatMoney } from '../shared/utils/money';
@@ -44,15 +45,21 @@ export default function CartPage() {
     if (!idempotencyKey.current) {
       idempotencyKey.current = crypto.randomUUID();
     }
+    const itemCount = items.reduce((sum, item) => sum + item.quantity, 0);
     setCheckoutError(null);
+    track({ name: 'checkout_started', properties: { itemCount, total } });
     try {
-      await createOrder({
+      const order = await createOrder({
         idempotencyKey: idempotencyKey.current,
         items: items.map((item) => ({
           productId: item.productId,
           quantity: item.quantity,
         })),
       }).unwrap();
+      track({
+        name: 'order_placed',
+        properties: { orderId: order.id, itemCount, total },
+      });
       idempotencyKey.current = null;
       dispatch(clearCart());
       navigate('/orders');
