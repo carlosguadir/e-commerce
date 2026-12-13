@@ -473,12 +473,6 @@ Si falta tiempo en la Fase 1, el orden de recorte es: Playwright → tests front
 - [ ] Demo (video o capturas): registro/login → listado y búsqueda → orden → historial.
 - [ ] Extras: Podman, Swagger, tests frontend, responsive.
 
-
-
-
-
-
-
 **Riesgos**
 
 | Riesgo | Mitigación |
