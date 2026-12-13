@@ -4,8 +4,7 @@ export class LayoutPage {
   constructor(protected readonly page: Page) {}
 
   async expectSignedIn(name: string): Promise<void> {
-    await expect(this.page.getByRole('button', { name: 'Logout' })).toBeVisible();
-    await expect(this.page.getByText(name, { exact: true })).toBeVisible();
+    await expect(this.page.getByRole('button', { name, exact: true })).toBeVisible();
   }
 
   async expectSignedOut(): Promise<void> {
@@ -13,8 +12,9 @@ export class LayoutPage {
     await expect(banner.getByRole('button', { name: 'Sign in' })).toBeVisible();
   }
 
-  async logout(): Promise<void> {
-    await this.page.getByRole('button', { name: 'Logout' }).click();
+  async logout(name: string): Promise<void> {
+    await this.page.getByRole('button', { name, exact: true }).click();
+    await this.page.getByRole('menuitem', { name: 'Logout' }).click();
     await expect(this.page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
   }
 }

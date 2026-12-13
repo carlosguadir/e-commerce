@@ -14,13 +14,13 @@ test('registers, logs out and signs back in', async ({ page }) => {
   await register.register(user);
   await layout.expectSignedIn(user.name);
 
-  await layout.logout();
+  await layout.logout(user.name);
   await layout.expectSignedOut();
 
   await login.goto();
   await login.login(user.email, user.password);
   await layout.expectSignedIn(user.name);
 
-  await layout.logout();
+  await layout.logout(user.name);
   await layout.expectSignedOut();
 });
