@@ -10,6 +10,7 @@ const HomePage = lazy(() => import('./pages/HomePage'));
 const LoginPage = lazy(() => import('./pages/LoginPage'));
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage'));
 const OrdersPage = lazy(() => import('./pages/OrdersPage'));
+const PrivacyPolicyPage = lazy(() => import('./pages/PrivacyPolicyPage'));
 const ProductPage = lazy(() => import('./pages/ProductPage'));
 const ProductsPage = lazy(() => import('./pages/ProductsPage'));
 const RegisterPage = lazy(() => import('./pages/RegisterPage'));
@@ -23,6 +24,7 @@ export default function App() {
         <Route path="register" element={<RegisterPage />} />
         <Route path="products" element={<ProductsPage />} />
         <Route path="products/:id" element={<ProductPage />} />
+        <Route path="privacy-policy" element={<PrivacyPolicyPage />} />
         <Route path="cart" element={<CartPage />} />
         <Route element={<ProtectedRoute />}>
           <Route path="account" element={<AccountPage />} />

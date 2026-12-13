@@ -2,14 +2,17 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import {
   Button,
   Checkbox,
+  FormControl,
   FormControlLabel,
+  FormHelperText,
+  Link,
   Stack,
   TextField,
   Typography,
 } from '@mui/material';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Link as RouterLink, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAppDispatch } from '../../app/hooks';
 import ErrorState from '../../shared/components/ErrorState';
 import { useRegisterMutation } from './authApi';
@@ -103,10 +106,22 @@ export default function RegisterForm() {
         error={Boolean(errors.confirmPassword)}
         helperText={errors.confirmPassword?.message}
       />
-      <FormControlLabel
-        control={<Checkbox {...register('acceptedPrivacyPolicy')} />}
-        label="I accept the privacy policy"
-      />
+      <FormControl error={Boolean(errors.acceptedPrivacyPolicy)}>
+        <FormControlLabel
+          control={<Checkbox {...register('acceptedPrivacyPolicy')} />}
+          label={
+            <>
+              I accept the{' '}
+              <Link component={RouterLink} to="/privacy-policy" underline="hover">
+                privacy policy
+              </Link>
+            </>
+          }
+        />
+        {errors.acceptedPrivacyPolicy && (
+          <FormHelperText>{errors.acceptedPrivacyPolicy.message}</FormHelperText>
+        )}
+      </FormControl>
       <Button type="submit" variant="contained" disabled={isLoading}>
         {isLoading ? 'Creating account…' : 'Create account'}
       </Button>

@@ -25,7 +25,9 @@ export const registerSchema = z
       .min(10, 'Password must be at least 10 characters')
       .max(72, 'Password is too long'),
     confirmPassword: z.string().min(1, 'Confirm your password'),
-    acceptedPrivacyPolicy: z.boolean(),
+    acceptedPrivacyPolicy: z
+      .boolean()
+      .refine((accepted) => accepted, 'You must accept the privacy policy'),
   })
   .refine((values) => values.password === values.confirmPassword, {
     path: ['confirmPassword'],
