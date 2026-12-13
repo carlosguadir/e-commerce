@@ -238,7 +238,6 @@ tokens.
 
 ## Documentation
 
-- [``]() — repository pattern, JPA vs Hibernate, React, delivery plan
 - [`docs/architecture.md`](docs/architecture.md) — ADRs and AWS reference architecture
 - [`docs/operations.md`](docs/operations.md) — correlation, logging, monitoring and support runbook
 - [`docs/go-live.md`](docs/go-live.md) — pipelines, DR, privacy and Go/No-Go checklist

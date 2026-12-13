@@ -77,7 +77,6 @@ Decisiones cerradas de plataforma (VPC endpoint, Datadog, Mixpanel US, dominio C
 │   ├── architecture.md    # AWS, escalabilidad y ADRs
 │   ├── operations.md      # CloudWatch, Datadog, Mixpanel, runbook
 │   ├── go-live.md         # pipelines de despliegue y Bloque C
-│   ├──   # respuestas teóricas
 │   ├── runbooks/          # rollback, restauración, rotación JWT, incidentes
 │   └── demo/              # video / capturas
 ├── scripts/               # generate-dev-keys.sh, smoke, utilidades
@@ -472,7 +471,7 @@ Si falta tiempo en la Fase 1, el orden de recorte es: Playwright → tests front
 - [ ] README: ejecución local, variables de entorno, endpoints (Swagger + tabla), decisiones de diseño y desafíos.
 - [ ] Tests backend (≥80 %) y frontend (Should) con reporte de cobertura.
 - [ ] Demo (video o capturas): registro/login → listado y búsqueda → orden → historial.
-- [ ] ``; extras: Podman, Swagger, tests frontend, responsive.
+- [ ] Extras: Podman, Swagger, tests frontend, responsive.
 
 
 
@@ -545,7 +544,7 @@ Si falta tiempo en la Fase 1, el orden de recorte es: Playwright → tests front
 - [ ] `podman compose up -d --build` (o `podman-compose up -d --build`) levanta todo desde un clon limpio.
 - [ ] `mvn verify` pasa con cobertura ≥80 %.
 - [ ] Flujo completo demostrado extremo a extremo y E2E verde.
-- [ ] README, ``, demo y commits convencionales.
+- [ ] README, demo y commits convencionales.
 - [ ] Sin secretos en el repositorio.
 
 ## 13. Decisiones de negocio pendientes
