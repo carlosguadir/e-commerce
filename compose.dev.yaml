@@ -1,0 +1,91 @@
+# Development stack with hot reload for both apps.
+# Usage: podman-compose -f compose.dev.yaml up
+# The frontend runs Vite (HMR); the backend runs Spring Boot DevTools and
+# recompiles when Java sources change. Production images are in compose.yaml.
+
+services:
+  db:
+    image: docker.io/library/postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-blossom}
+      POSTGRES_USER: ${POSTGRES_USER:-blossom}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-blossom}
+    ports:
+      - "${DB_PORT:-5432}:5432"
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  backend:
+    image: docker.io/library/maven:3.9.9-eclipse-temurin-21
+    working_dir: /workspace
+    environment:
+      SPRING_PROFILES_ACTIVE: local
+      DB_URL: jdbc:postgresql://db:5432/${POSTGRES_DB:-blossom}
+      DB_USER: ${POSTGRES_USER:-blossom}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:-blossom}
+      APP_CURRENCY: ${APP_CURRENCY:-USD}
+      JWT_KEY_ID: ${JWT_KEY_ID:-dev-1}
+      JWT_PRIVATE_KEY_PATH: /run/secrets/blossom/jwt-private.pem
+      JWT_PUBLIC_KEY_PATH: /run/secrets/blossom/jwt-public.pem
+      JWT_PREVIOUS_PUBLIC_KEYS: ${JWT_PREVIOUS_PUBLIC_KEYS:-}
+      APP_VERSION: dev
+      REFRESH_COOKIE_SECURE: "false"
+      CORS_ALLOWED_ORIGINS: http://localhost:${FRONTEND_PORT:-5173}
+      SPRING_DEVTOOLS_RESTART_ENABLED: "true"
+    volumes:
+      - ./backend:/workspace
+      - m2_data:/root/.m2
+      - ./secrets/dev:/run/secrets/blossom:ro
+    ports:
+      - "${BACKEND_PORT:-8080}:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+    command:
+      - sh
+      - -c
+      - |
+        stamp=/tmp/.last-build
+        touch "$$stamp"
+        (
+          while true; do
+            if [ -n "$$(find src pom.xml -newer "$$stamp" -print -quit 2>/dev/null)" ]; then
+              mvn -q -DskipTests compile || true
+              touch "$$stamp"
+            fi
+            sleep 1
+          done
+        ) &
+        exec mvn -DskipTests spring-boot:run
+
+  frontend:
+    image: docker.io/library/node:24-alpine
+    working_dir: /app
+    environment:
+      VITE_API_PROXY_TARGET: http://backend:8080
+      VITE_USE_POLLING: ${VITE_USE_POLLING:-false}
+    volumes:
+      - ./frontend:/app
+      - frontend_node_modules:/app/node_modules
+    ports:
+      - "${FRONTEND_PORT:-5173}:5173"
+    depends_on:
+      - backend
+    command:
+      - sh
+      - -c
+      - |
+        if [ ! -f node_modules/.package-lock.json ] || [ package-lock.json -nt node_modules/.package-lock.json ]; then
+          npm ci
+        fi
+        exec npm run dev
+
+volumes:
+  db_data:
+  m2_data:
+  frontend_node_modules:
