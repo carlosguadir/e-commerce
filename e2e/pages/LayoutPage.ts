@@ -11,7 +11,6 @@ export class LayoutPage {
   async expectSignedOut(): Promise<void> {
     const banner = this.page.getByRole('banner');
     await expect(banner.getByRole('button', { name: 'Sign in' })).toBeVisible();
-    await expect(banner.getByRole('button', { name: 'Register' })).toBeVisible();
   }
 
   async logout(): Promise<void> {

@@ -144,14 +144,9 @@ export default function Layout() {
                 </Button>
               </>
             ) : (
-              <>
-                <Button color="inherit" onClick={() => navigate('/login')}>
-                  Sign in
-                </Button>
-                <Button color="inherit" onClick={() => navigate('/register')}>
-                  Register
-                </Button>
-              </>
+              <Button color="inherit" onClick={() => navigate('/login')}>
+                Sign in
+              </Button>
             )}
           </Box>
         </Toolbar>
@@ -192,14 +187,9 @@ export default function Layout() {
                 </ListItemButton>
               </>
             ) : (
-              <>
-                <ListItemButton onClick={() => goTo('/login')}>
-                  <ListItemText primary="Sign in" />
-                </ListItemButton>
-                <ListItemButton onClick={() => goTo('/register')}>
-                  <ListItemText primary="Register" />
-                </ListItemButton>
-              </>
+              <ListItemButton onClick={() => goTo('/login')}>
+                <ListItemText primary="Sign in" />
+              </ListItemButton>
             )}
           </List>
         </Box>
