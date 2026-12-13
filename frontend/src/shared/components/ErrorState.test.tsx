@@ -10,7 +10,7 @@ describe('ErrorState', () => {
     expect(screen.queryByText('Something went wrong')).not.toBeInTheDocument();
   });
 
-  it('renders the problem detail and correlation reference', () => {
+  it('renders the problem detail without the correlation reference', () => {
     render(
       <ErrorState
         error={{
@@ -26,6 +26,7 @@ describe('ErrorState', () => {
     );
 
     expect(screen.getByText('Invalid email or password')).toBeInTheDocument();
-    expect(screen.getByText('corr-12345678')).toBeInTheDocument();
+    expect(screen.queryByText('corr-12345678')).not.toBeInTheDocument();
+    expect(screen.queryByText(/Reference/)).not.toBeInTheDocument();
   });
 });

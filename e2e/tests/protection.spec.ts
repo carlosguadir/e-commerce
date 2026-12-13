@@ -31,5 +31,5 @@ test('protects routes and reports validation and API errors', async ({ page }) =
   await login.goto();
   await login.login(missing.email, missing.password);
   await expect(page.getByText('Invalid email or password')).toBeVisible();
-  await expect(page.getByText(/Reference:/)).toBeVisible();
+  await expect(page.getByText(/Reference:/)).toHaveCount(0);
 });
